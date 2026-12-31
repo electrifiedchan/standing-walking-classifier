@@ -179,7 +179,14 @@ Rule for all of them: choose on JAAD **validation** videos only; the 126 test vi
       people, so standing results are the weak point.
 - [ ] T2. Motion judge trained on JAAD training-video tracklets (human labels), with and without
       compensated movement; then a small GRU on body-point sequences, compared with the logistic model.
-- [ ] T3. Learned fusion: a small stacker trained on out-of-fold predictions, using reliability signals
+- [x] T2 (video). 2-second motion judges trained on JAAD training windows (`scripts/train_motion_jaad.py`,
+      `models/motion2s_*_train.json`) and tried in the full video system on validation
+      (`scripts/tune_video2.py`, `reports/jaad_video/tune2_val.md`): legs + bob with equal vote 80.8%
+      (70–88), legs only 78.0%, old KTH judge 79.5%, "motion decides" always worse; one frame 80.7%.
+      `models/video_settings.json` = equal vote + `motion2s_legs_bob_train.json` + camera on.
+      The demo (`run_video.py`, `demo.bat`) does NOT use these settings yet; wire them in after T4.
+- [ ] T2d (skipped for now). GRU on body-point sequences: only 15 standing people, it would overfit.
+- [ ] T3 (NEXT, agreed for 1 Jan 2027). Learned fusion: a small stacker trained on out-of-fold predictions, using reliability signals
       (box height, track age, camera-estimate quality) instead of a fixed equal vote.
 - [ ] T4. Lock settings on validation; one run on the JAAD test videos. Report balanced accuracy,
       plain accuracy (for comparison with papers), macro-F1, and front/back, side and small-people subsets.
@@ -189,7 +196,19 @@ Rule for all of them: choose on JAAD **validation** videos only; the 126 test vi
       an upper bound, and a possible teacher for distilling into the small real-time model.
       The laptop GPU is not a reason to skip big models for experiments; Colab can run them.
       Real-time, per-person inference on modest hardware is a deployment goal, not an excuse.
-- Later, optional: PIE (74 GB), person-crop temporal stream, PoseC3D, 3D pose lifting as an ablation.
+- [ ] PIE subset for more standing people (asked about, to start with T3): videos are one file per
+      ~10-minute drive, about 1.5 GB each, at https://data.nvision2.eecs.yorku.ca/PIE_dataset/PIE_clips/setNN/;
+      annotations for all drives are in the github.com/aras62/PIE repo (MIT). 3–4 drives (~5–6 GB)
+      should be enough. The standing class is the evaluation bottleneck (15 standing people in JAAD
+      train+val tracklets, 2 of them walking direction LONG).
+- Later, optional: person-crop temporal stream, PoseC3D, 3D pose lifting as an ablation.
+
+**Where to restart (1 Jan 2027):** T3 learned fusion. Inputs already on disk: cached detections with
+camera estimate `reports/jaad_video/cache_{train,val}_cam.pkl` (git-ignored, about 30 min to rebuild with
+`train.bat tracktrain` / `trackval`), windows `data/processed/tracklets/{train,val}_windows.csv`.
+Out-of-fold plan: 5 folds by JAAD training video; per fold retrain the pose MLP (KTH + JAAD-train images
+without that fold's videos) and the 2-s motion judge, predict on the held-out fold frames, then fit the
+stacker on those predictions plus reliability signals. Choose on validation, then T4 (test once).
 
 ## 9a. Pending small tasks
 
