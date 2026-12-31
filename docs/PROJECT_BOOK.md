@@ -3,6 +3,13 @@
 The full story of this project, from the first day, in plain English: what we did, why, what
 worked, what failed, and what we learned. Read it to understand the project without running anything.
 
+**How to use this file.** It is a source of facts, not a set of prepared answers. To prepare for an
+interview, give this file to a person or an AI and ask it to generate questions from any angle
+(technical, design, failure, behavioural) and check answers against it. Chapters 1–18 tell the story;
+chapters 19–23 are reference material: every number with its conditions, every decision with the
+alternatives, exact model settings, who did what, and open questions.
+Rule for anyone using it: **only use numbers written here; do not invent results.**
+
 For quick reference (files, commands, rules for agents), see `PROJECT_HANDBOOK.md`.
 
 ---
@@ -27,6 +34,11 @@ For quick reference (files, commands, rules for agents), see `PROJECT_HANDBOOK.m
 16. Where we are now
 17. Lessons
 18. Words used in this book
+19. Fact sheet: every number and what it was measured on
+20. Decision log: what we chose, what else we considered, why
+21. Technical details: models and settings
+22. Who did what
+23. Open questions and things not yet proven
 
 ---
 
@@ -286,3 +298,180 @@ walking toward or away from the camera, or walking filmed from a moving car.
 | Hysteresis | Switching the label only when the evidence is clearly past a margin |
 | Validation set | Data used to improve the system; the test set is kept for one final check |
 | 95% range | The range where the true score probably lies, given how few examples we have |
+
+---
+
+## 19. Fact sheet: every number and what it was measured on
+
+Each number is only meaningful with its conditions. "Balanced" = mean of standing accuracy and
+walking accuracy. Ranges are 95% intervals from resampling people (JAAD) or images (Commons).
+
+### Data
+
+| Fact | Value |
+|---|---|
+| KTH videos downloaded | 299 (100 walking, 100 handwaving, 99 handclapping; one missing in KTH itself) |
+| KTH format | 160×120, greyscale, 25 FPS, static camera, 25 people, 4 scenes |
+| KTH walking frames with no person | about 20%; about 8% more show only part of a person |
+| KTH training set | 100 standing + 100 walking, one per person per scene, 5 folds of 5 people |
+| Commons outside test | 7 clips, 90 images (44 standing, 46 walking) |
+| Own recordings | 2 clips (13 s and 60 s); 20 + 20 images and 138 one-second windows used for training; not published |
+| JAAD | 346 videos, 1920×1080, 30 FPS, filmed from a car; CC BY 4.0 videos, MIT annotations |
+| JAAD usable boxes | 77,639 (67,850 walking, 9,789 standing); 191 people standing, 582 walking |
+| JAAD training set | 88 standing + 100 walking, 148 people, 110 videos |
+| JAAD test set (images) | 422 images (54 standing, 368 walking), 255 people, 106 videos, no video shared with training |
+| JAAD validation (video) | 29 videos, 48 people, 2,648 labelled frames (267 standing, 2,381 walking) |
+
+### Image models on KTH only (first run, chapter 6)
+
+| Model | KTH CV by person | Commons (accuracy) |
+|---|---|---|
+| SigLIP 2 zero-shot | 87.5% ± 2.2 | 56.7% |
+| MobileNetV3 whole frame | 94.5% ± 2.4 | 56.7% |
+| MobileNetV3 crop | 97.0% ± 2.4 | 37.8% |
+| DINOv3 + linear | 99.5% ± 1.0 | 41.1% |
+| Pose legs + MLP | 98.0% ± 1.9 | 48.9% |
+| Pose whole body + MLP | 99.5% ± 1.0 | 46.7% |
+
+After adding the 40 own images to training: pose legs 96.0% ± 2.0 CV (93/100 standing and 99/100
+walking correct) and 55.6% on Commons. These were the submitted numbers.
+
+### The shortcut
+
+| Rule "shoulders wide on screen = standing" | Accuracy |
+|---|---|
+| KTH | 90% |
+| Commons | 43% |
+
+### Training-set comparison (balanced; chapter 14)
+
+| Model | Trained on | CV inside training set | JAAD test | Commons | JAAD standing / walking |
+|---|---|---|---|---|---|
+| Pose legs + MLP | KTH | 98.0% | 79.1% (73–85) | 48.6% (39–58) | 80% / 79% |
+| Pose legs + MLP | JAAD | 76.3% | 73.5% (66–80) | 47.8% (37–58) | 70% / 77% |
+| Pose legs + MLP | Mix | 85.1% | 77.7% (72–83) | 59.5% (51–68) | 89% / 67% |
+| DINOv3 + linear | KTH | 99.5% | 52.9% (46–60) | 41.0% (31–51) | 37% / 69% |
+| DINOv3 + linear | JAAD | 75.4% | 71.4% (63–79) | 46.1% (37–55) | 63% / 80% |
+| DINOv3 + linear | Mix | 84.2% | 73.6% (67–80) | 43.4% (33–53) | 74% / 73% |
+| MobileNetV3 crop | KTH | 93.0% | 54.0% (48–60) | 53.8% (44–63) | 85% / 23% |
+| MobileNetV3 crop | JAAD | 64.9% | 68.3% (62–75) | 54.5% (45–65) | 61% / 76% |
+| MobileNetV3 crop | Mix | 71.4% | 65.7% (59–72) | 55.9% (46–66) | 72% / 59% |
+
+### Motion judge
+
+| Fact | Value |
+|---|---|
+| Training windows | KTH 4,307 (1,229 walking, 3,078 standing), promenade 518 walking, own 113 walking + 25 standing |
+| Accuracy on unseen KTH people | 96.0% ± 2.9 (one-second windows) |
+| Learned weights | knee change 4.8, ankle-gap change 6.1, leg-length difference 11.2 |
+
+### Video system
+
+| Measurement | Value |
+|---|---|
+| Speed, video files (laptop RTX 3050) | 40–50 FPS |
+| Speed, live 1080p with the larger detector | 13–15 FPS |
+| Abbey Road, people found per frame (same 12 frames) | 5.4 default → 9.2 larger detector at 1280 px, conf 0.15 |
+| Live minute, 17 "photo walking, legs still" people shown as walking | 86% equal vote → 22% motion decides (circular, see chapter 11) |
+| Commons clips, video label (older models, "motion decides") | 100% on 3 clear clips; 50%, 22%, 0%, 0% on the hard ones; mean 53% |
+| JAAD validation: one frame / motion / final ("motion decides") | 80.7% / 79.8% / 72.1% |
+| JAAD validation: final with equal vote (best of 10 rules) | 79.5% (67–88), standing 80%, walking 79% |
+| JAAD validation: legs-confidence rules | 72.1% for thresholds 0.6–0.8, 74.5% at 0.9 |
+
+## 20. Decision log: what we chose, what else we considered, why
+
+| Decision | Alternatives considered | Why this one |
+|---|---|---|
+| Train on the laptop | Google Colab GPU | Models are small (seconds to minutes); Colab needs uploads and disconnects; the demo runs locally anyway |
+| KTH as first dataset | collect own photos; Kaggle "HAR" sets; HMDB51 | Kaggle HAR is phone-sensor data; HMDB51 "stand" means standing up; KTH has subject IDs for a clean split |
+| Standing = hand-waving / clapping | no standing class in KTH otherwise | The person stands in place; the pose model uses only torso and legs, so arms cannot leak the label |
+| Split by person / by video | random split | Neighbouring frames are near-copies; a random split inflates the score |
+| Outside test from another source | only cross-validation | Shares no biases with training; it is what revealed the shortcut |
+| Greyscale input for image models | colour | KTH is greyscale; removes colour as a train/test difference |
+| Pose keypoints + small MLP (final) | fine-tuned CNN, DINOv3, zero-shot SigLIP 2 | Ignores background and clothes, works per person, 10 KB, explainable; best or tied on outside tests |
+| Normalise by torso length | by box height | Raised arms change box height, not the torso |
+| Left/right mirror augmentation, 3 seeds averaged | none | Left vs right leg should not matter; averaging reduces luck with 200 images |
+| Motion judge: logistic regression on 3 leg features | temporal neural network (e.g. a graph network on skeletons) | Little labelled video; explainable; fast. A neural net is a candidate for later |
+| Drop whole-body drift and size change from the motion judge | keep them | A moving or zooming camera fakes them; camera-motion compensation is planned first |
+| Drop the shopping-street clip from motion training | keep it | Slow motion and long lens: the auto-labeller got 24 of 31 walkers wrong |
+| Larger detector only for live CCTV | always use it | It is slower; files with larger people do not need it |
+| "Motion decides" (day 1) → equal vote (JAAD) | keep "motion decides" | Human-labelled JAAD validation: 72.1% vs 79.5%; the earlier evidence for "motion decides" was circular |
+| JAAD for varied data | PIE, more own recordings | Per-frame standing/walking labels, open licence, 3 GB, hundreds of people |
+| Mix of KTH and JAAD as the final training set | KTH only, JAAD only | Fixed before testing to avoid choosing on the test set |
+| Balanced accuracy + resampling by person | plain accuracy | JAAD test has 7× more walking images; frames of one person are not independent |
+| Skip frames within ±0.5 s of a label change | use all frames | Start/stop moments are ambiguous even for humans |
+| Improve on validation, test once | tune until the test reaches a target (85% was suggested) | Tuning on the test makes the number fake |
+| Keep own recordings and EarthCam recordings private | publish | Privacy; EarthCam has no reuse licence |
+| Not used: big video models (VideoMAE etc.) | — | Need much more data, heavy for 4 GB, label whole clips not people |
+| Not used: the Blood programming language | — | Pre-alpha, no ML libraries, would not run the models |
+| Deferred: 3D pose lifting | — | Most promising long-term fix for front/back views, but larger effort |
+
+## 21. Technical details: models and settings
+
+**Environment:** Python 3.10.11, PyTorch 2.14.1 + CUDA 12.6, Ultralytics 8.4, timm 1.0.32,
+OpenCV 5.1, scikit-learn; laptop RTX 3050, 4 GB.
+
+**Person and pose detection:** YOLO26n-pose (default; 640 px for files, 960 px for JAAD) or
+YOLO26s-pose at 1280 px with confidence 0.15 for far CCTV. 17 COCO keypoints. Tracking: ByteTrack.
+A person is "usable" if fully inside the frame (2 px margin), leg-keypoint confidence ≥ 0.5, and tall
+enough. Crops: square, 15% padding, edge pixels repeated at the border.
+
+**Single-frame features (23 numbers):** shoulders, hips, knees, ankles (8 points × x, y), centred on
+the mid-hip and divided by torso length; plus horizontal and vertical ankle gap, knee gap, most-bent
+knee angle, knee-angle difference, most-flexed hip angle, hip-angle difference.
+
+**Pose MLP:** 23 → 64 (GELU, dropout 0.2) → 2; AdamW, learning rate 3e-3, weight decay 1e-2,
+400 full-batch steps; inputs standardised; trained on original + mirrored samples; 3 seeds averaged;
+prediction averaged over original and mirrored input.
+
+**DINOv3 probe:** `vit_small_patch16_dinov3.lvd1689m` (timm), frozen, 224 px, features averaged
+with a flipped copy and L2-normalised; linear head, learning rate 1e-2, weight decay 1e-2, 300 steps.
+
+**MobileNetV3:** `mobilenetv3_large_100.ra_in1k`, fully fine-tuned, 15 epochs, batch 16,
+AdamW learning rate 3e-4, weight decay 0.05, one-cycle schedule, label smoothing 0.1; augmentation:
+random resized crop (60–100%), horizontal flip, brightness and contrast jitter 0.4.
+
+**SigLIP 2 zero-shot:** `ViT-B-16-SigLIP2` (OpenCLIP, webli), three prompts per class averaged.
+
+**Motion judge:** window 1 s, at least 6 confident frames covering at least 0.5 s. Features:
+ankle-gap change (spread of the left–right ankle offset), knee-angle change (standard deviation),
+leg-length difference over time; all in torso lengths. Logistic regression (C = 1), each source and
+class given equal total weight. Stored as plain JSON.
+
+**Fusion and smoothing:** current setting from validation: equal vote (mean of log-odds). Smoothing:
+exponential moving average with a 0.4 s time constant; label switches above 0.6 / below 0.4;
+a track is forgotten after 2 s unseen.
+
+**Evaluation:** person-grouped 5-fold CV (KTH by person, JAAD by video); balanced accuracy;
+2,000 bootstrap resamples by person for 95% ranges; JAAD video frames matched to annotation boxes
+with overlap ≥ 0.5; videos processed at every 2nd frame (15 FPS).
+
+## 22. Who did what
+
+**The user (project owner):**
+- asked for an approach clearly different from the usual one, and asked repeatedly to recheck;
+- suggested looking for existing datasets, and suggested live CCTV;
+- found the CC BY YouTube videos (with Gemini) and checked licences;
+- recorded the own clips from the missing angles;
+- asked for visible training with progress bars, a one-click setup, a plain README;
+- spotted missed people on the live camera, and spotted standers with legs apart labelled Walking;
+- asked to discuss options before doing more work, and asked for outside research before step B;
+- renamed the repository; requested the handbook and this book.
+
+**The AI assistant:** proposed the plan and evaluation design, wrote the code, ran and checked the
+experiments, inspected images and failure cases, and wrote the documents. It also argued against
+tuning on the test set to reach 85%, and corrected its own circular legs-apart claim.
+
+## 23. Open questions and things not yet proven
+
+- The video system does not beat one frame on JAAD yet (79.5% vs 80.7% on validation).
+- The JAAD **test** videos have not been used for video scoring; that is one locked run at the end.
+- The Commons video numbers in the README were made with older models (KTH + own images, "motion
+  decides") and need re-running with the final settings.
+- The motion judge is trained mostly on KTH (side views, still camera); not yet on JAAD.
+- YOLO leg confidence does not reveal hidden legs (long coats).
+- Many JAAD pedestrians are seen side-on, so JAAD under-tests front and back views.
+- The Commons test (90 images) is too small to prove differences of under about 15 points.
+- Standing in KTH always includes arm movement; JAAD standers do not, which helps.
+- Untested ideas: camera-motion compensation (`standwalk/camera.py`, unfinished), a motion judge
+  trained on JAAD, learned fusion, 3D pose lifting, skeleton action models.
