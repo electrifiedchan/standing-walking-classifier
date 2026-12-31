@@ -1,0 +1,98 @@
+[
+ {
+  "setting": "1-s leg judge (KTH), equal vote",
+  "motion2s": null,
+  "fusion": "equal",
+  "final": 0.7953484750529709,
+  "ci95": [
+   0.6719267435298107,
+   0.8820896002371924
+  ],
+  "standing": 0.797752808988764,
+  "walking": 0.7929441411171777,
+  "motion_only": 0.7979844206426485,
+  "one_frame": 0.8070317795194409,
+  "people": 48,
+  "frames": 2648
+ },
+ {
+  "setting": "1-s leg judge (KTH), motion decides",
+  "motion2s": null,
+  "fusion": "motion_first",
+  "final": 0.72060255424105,
+  "ci95": [
+   0.5867614055605653,
+   0.8550739158295985
+  ],
+  "standing": 0.704119850187266,
+  "walking": 0.7370852582948341,
+  "motion_only": 0.7979844206426485,
+  "one_frame": 0.8070317795194409,
+  "people": 48,
+  "frames": 2648
+ },
+ {
+  "setting": "2-s legs (JAAD), equal vote",
+  "motion2s": "motion2s_legs_train.json",
+  "fusion": "equal",
+  "final": 0.7798976604737569,
+  "ci95": [
+   0.6647483324394812,
+   0.8755799114475502
+  ],
+  "standing": 0.8239700374531835,
+  "walking": 0.7358252834943301,
+  "motion_only": 0.7192845976875885,
+  "one_frame": 0.8070317795194409,
+  "people": 48,
+  "frames": 2648
+ },
+ {
+  "setting": "2-s legs (JAAD), motion decides",
+  "motion2s": "motion2s_legs_train.json",
+  "fusion": "motion_first",
+  "final": 0.6930065893064161,
+  "ci95": [
+   0.5019286182518665,
+   0.8716501073153288
+  ],
+  "standing": 0.7228464419475655,
+  "walking": 0.6631667366652667,
+  "motion_only": 0.7192845976875885,
+  "one_frame": 0.8070317795194409,
+  "people": 48,
+  "frames": 2648
+ },
+ {
+  "setting": "2-s legs + bob (JAAD), equal vote",
+  "motion2s": "motion2s_legs_bob_train.json",
+  "fusion": "equal",
+  "final": 0.8079851886108346,
+  "ci95": [
+   0.7021076250694036,
+   0.8821358549449324
+  ],
+  "standing": 0.8352059925093633,
+  "walking": 0.7807643847123058,
+  "motion_only": 0.7958205521472392,
+  "one_frame": 0.8070317795194409,
+  "people": 48,
+  "frames": 2648
+ },
+ {
+  "setting": "2-s legs + bob (JAAD), motion decides",
+  "motion2s": "motion2s_legs_bob_train.json",
+  "fusion": "motion_first",
+  "final": 0.7746131594222048,
+  "ci95": [
+   0.6523624855701919,
+   0.8823912763633976
+  ],
+  "standing": 0.8314606741573034,
+  "walking": 0.7177656446871062,
+  "motion_only": 0.7958205521472392,
+  "one_frame": 0.8070317795194409,
+  "people": 48,
+  "frames": 2648
+ }
+]

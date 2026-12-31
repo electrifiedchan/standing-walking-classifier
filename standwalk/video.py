@@ -25,6 +25,9 @@ from . import ROOT
 from .features import LOWER_BODY, pose_vector
 from .motion import WINDOW_S, MotionModel, window_features
 from .pose import LEG_KPTS, is_usable, load_pose_model, result_to_people
+from .temporal import window_features as window_features_2s
+
+WINDOW2_S = 2.0
 
 MIN_LEG_CONF = 0.5
 SMOOTH_TAU_S = 0.4      # time constant of the moving average
@@ -74,6 +77,7 @@ def open_source(src: str, max_height: int = 720):
 @dataclass
 class Track:
     history: deque = field(default_factory=lambda: deque())  # (t, kpts) for confident frames
+    history2: deque = field(default_factory=lambda: deque())  # (t, kpts, kref, box), last 2 s, for the 2-s judge
     z_smooth: float | None = None
     last_t: float = 0.0
     state: str = "unsure"
@@ -113,7 +117,7 @@ class VideoAnalyzer:
                  motion_model: str = "motion_body.json", tracker: str = "bytetrack.yaml",
                  pose_model: str = "yolo26n-pose", conf: float = 0.25, fusion: str = "motion_first",
                  image_model: str = "pose_legs_mlp_mix_seed*.pt", motion_min_conf: float | None = None,
-                 fallback: str = "equal", camera: bool = False):
+                 fallback: str = "equal", camera: bool = False, motion2s: str | None = None):
         if fusion not in ("motion_first", "equal"):
             raise ValueError("fusion must be 'motion_first' or 'equal'")
         if fallback not in ("image", "equal"):
@@ -129,6 +133,9 @@ class VideoAnalyzer:
         self.imgsz, self.tracker, self.conf = imgsz, tracker, conf
         self.image = ImageModel(image_model) if use_image else None
         self.motion = MotionModel.load(ROOT / "models" / motion_model) if use_motion else None
+        # Optional 2-second motion judge trained on JAAD tracklets (standwalk/temporal.py features).
+        # It replaces the 1-second judge when given.
+        self.motion2 = MotionModel.load(ROOT / "models" / motion2s) if (use_motion and motion2s) else None
         self.smooth = smooth
         self.tracks: dict[int, Track] = {}
 
@@ -179,9 +186,20 @@ class VideoAnalyzer:
             while tr.history and t - tr.history[0][0] > WINDOW_S:
                 tr.history.popleft()
 
+            if p.leg_conf >= MIN_LEG_CONF:
+                tr.history2.append((t, p.kpts, p.extra.get("kref", p.kpts), p.box))
+            while tr.history2 and t - tr.history2[0][0] > WINDOW2_S:
+                tr.history2.popleft()
+
             p_img = self.image.proba(p.kpts) if (self.image and confident) else None
             p_mot = None
-            if self.motion and len(tr.history) >= 2:
+            if self.motion2 is not None:
+                if len(tr.history2) >= 2:
+                    h = list(tr.history2)
+                    feats = window_features_2s([x[0] for x in h], [x[1] for x in h], [x[2] for x in h],
+                                               [x[3] for x in h])
+                    p_mot = self.motion2.proba(feats) if feats else None
+            elif self.motion and len(tr.history) >= 2:
                 feats = window_features([h[0] for h in tr.history], [h[1] for h in tr.history])
                 p_mot = self.motion.proba(feats) if feats else None
 

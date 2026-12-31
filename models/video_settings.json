@@ -1,6 +1,6 @@
 {
  "fusion": "equal",
- "motion_min_conf": null,
- "fallback": "equal",
- "chosen_on": "JAAD validation videos"
+ "motion2s": "motion2s_legs_bob_train.json",
+ "camera": true,
+ "chosen_on": "JAAD validation videos (tune_video2.py)"
 }

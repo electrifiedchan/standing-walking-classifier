@@ -102,6 +102,11 @@ call :header "Which motion features help? (ablation)" "The same model is trained
 "%PY%" scripts\ablate_features.py
 goto step_done
 
+:step_tune2
+call :header "Compare motion judges in the full video system" "The old 1-second judge and the new 2-second judges (legs, legs + upper-body bob) are tried" "with both fusion rules on the same saved detections of the validation videos."
+"%PY%" scripts\tune_video2.py
+goto step_done
+
 :step_images
 call :header "Train the image models" "Six models learn Standing vs Walking from single photos. Each is tested on people it never saw" "- 5 rounds, the home test - and then on brand-new footage, the outside test."
 "%PY%" scripts\train_eval.py
