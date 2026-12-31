@@ -1,0 +1,180 @@
+# Eyrov project handbook
+
+Read this first if you are picking up the project (person or AI agent). It records what was built,
+why each decision was made, what failed, and how to work in this repository.
+
+Last updated: 22 Dec 2026, after commit `472bde5`.
+
+---
+
+## 1. The task
+
+From the problem statement (`PS - AI , ML (1).pdf`, not in the repo):
+
+> Develop a deep learning model to classify human activity into two categories: Standing (Static) and
+> Walking. Use a dataset containing approximately 100 images per class for training and validation.
+> Demonstrate the model's inference on a video stream.
+
+Repository: https://github.com/electrifiedchan/Eyrov (public, branch `main`).
+Local folder: `D:\My Projects\Evora` (the folder name is old; the Python package is `eyrov`).
+
+## 2. Current state in one paragraph
+
+A pose-based classifier labels every person in a video as Standing or Walking. YOLO26-pose finds
+people and 17 body points, ByteTrack keeps an ID on each person, a small MLP on hip/knee/ankle
+positions gives a first guess, and a motion model on the last second of leg movement decides once
+it has enough history. Validation (5-fold, split by person, 200 KTH images): **96.0% ± 2.0**.
+Outside test (90 images from 7 new Wikimedia clips): **55.6%** single frame; full video pipeline
+53% mean over clips. The low outside score is caused by a viewpoint shortcut in KTH (section 6).
+It runs on files, webcam and a live YouTube street camera. A submission email was sent; the
+candidate was not selected. Work now continues to make the project strong for a portfolio.
+
+## 3. How to run
+
+| Goal | Command |
+|---|---|
+| One-click install + self-test (Windows) | `setup.bat` |
+| Demos (live camera, webcam, file, render) | `demo.bat` |
+| Retrain everything with progress bars | `train.bat` (menu) or `train.bat data images motion video` |
+| Video on any OS | `python scripts/run_video.py --source <file / 0 / URL> --show [--save out.mp4]` |
+| Live camera settings | `--pose-model yolo26s-pose --imgsz 1280 --conf 0.15 --max-height 1080` |
+| Raw data (640 MB KTH + clips) | `python scripts/download_data.py` |
+
+Environment: Python 3.10.11, `.venv` in the project folder, PyTorch 2.14.1+cu126, Ultralytics 8.4,
+timm 1.0.32, GPU RTX 3050 Laptop (4 GB). Always call `.venv\Scripts\python.exe` by full path;
+the user's shell often has a different venv (`D:\Study notes\.venv`) active.
+
+## 4. Repository map
+
+```
+eyrov/pose.py        YOLO26-pose wrapper, Person dataclass, is_usable() filter, square_crop()
+eyrov/features.py    keypoint normalisation (hip-centred, torso-scaled) + 7 leg features, mirror flip
+eyrov/models.py      DINOv3 encoder, MLP Head (train/save/load), MobileNetV3 fine-tune, SigLIP 2 zero-shot
+eyrov/motion.py      1-second window features (leg_osc, knee_osc, leglen_osc, drift, scale_rate) + logistic model as JSON
+eyrov/video.py       VideoAnalyzer (track, score, fuse, smooth, hysteresis), draw(), run(), open_source()
+eyrov/camera.py      UNTRACKED, UNFINISHED: background-motion estimate for camera compensation
+scripts/download_data.py   KTH zips + 7 Commons clips; STOCK list = clip metadata, trims, crops, licences
+scripts/build_dataset.py   200 KTH crops (folds by person), own-recording crops, 90 stock test crops
+scripts/train_eval.py      6 image models: person-grouped 5-fold CV + outside test -> reports/results.*
+scripts/train_motion.py    motion model from KTH + promenade (auto-labelled) + own clips
+scripts/eval_video.py      full pipeline on 7 clips: image-only / motion-only / fused / final
+scripts/run_video.py       CLI for any source
+scripts/render_demo.py     annotated demo videos + reports/figures/demo_board.jpg
+scripts/label_own.py       auto-label a fixed-camera recording into walking/standing segments
+setup.bat / demo.bat / train.bat   Windows launchers (CRLF line endings, see .gitattributes)
+data/processed/      kth/ and stock_test/ committed; own/ is local only
+models/              small heads committed (*_seed*.pt, motion_*.json); YOLO and MobileNet weights ignored
+reports/             results.md/json, video_results.md/json, predictions/, figures/, confusion.png
+samples/             demo.mp4 (32 s), demo_preview.gif (README), demo_input.mp4, test_frames/
+```
+
+Local only (git-ignored): `data/raw/` (KTH, stock, youtube, own), `reports/live/` (EarthCam
+recordings, no reuse licence), `reports/own/`, `guide_build/`, `Eyrov_Interview_Guide.pdf`.
+
+## 5. Data
+
+| Set | Standing | Walking | Source | Use |
+|---|---|---|---|---|
+| KTH | 100 | 100 | 25 people × 4 scenes. Walking = "walking"; Standing = "handwaving"/"handclapping" (person stays in place) | train + 5-fold CV by person |
+| Own recordings | 20 | 20 | `data/raw/own/own_all.mp4`, `own_2.mp4`, labels in `*_labels.json` | always-train (fold −1), not published |
+| Stock test | 44 | 46 | 7 Wikimedia Commons clips (CC BY / CC BY-SA) | outside test only |
+| Promenade (Brollstock, CC BY) | – | 30 tracks | auto-labelled by whole-track movement, checked by eye | motion model only |
+| Railway (Jomy Pullokaran, CC BY) | | | | demo only |
+| EarthCam Abbey Road live | | | no reuse licence | live demo only, never commit recordings |
+
+Frame filter: the person must be fully in frame, leg keypoint confidence ≥ 0.5, and tall enough
+(KTH ≥ 25% of frame height; stock clips ≥ 64 px). About 20% of KTH walking frames are empty.
+Stock-clip passers-by are removed by tracking and keeping tracks visible in ≥ 60% of frames.
+All image models get greyscale input, because KTH is greyscale.
+
+## 6. Results and the main finding
+
+| Model | KTH CV (by person) | Outside test |
+|---|---|---|
+| SigLIP 2 zero-shot | 87.5% | 56.7% |
+| MobileNetV3 full frame | 95.5% | 57.8% |
+| MobileNetV3 crop | 97.5% | 41.1% |
+| DINOv3 ViT-S/16 + linear | 98.5% | 25.6% |
+| **Pose legs + MLP (chosen)** | **96.0%** | **55.6%** |
+| Pose whole body + MLP | 97.5% | 46.7% |
+
+**Viewpoint shortcut:** KTH standers face the camera, KTH walkers are side-on. The rule
+"shoulder width on screen > median = standing" scores 90% on KTH and 43% on the stock clips.
+
+**Legs-apart fix:** on one minute of Abbey Road (`reports/live/raw_60s.mp4`), 17 people had a
+confident "walking" photo score but still legs. Equal vote showed them as walking 86% of frames;
+"motion decides" (current default, `--fusion motion_first`) 22%. Real walkers: 86% → 87%.
+
+**Detector for far CCTV:** 12 Abbey Road frames: yolo26n @960 = 5.4 people/frame;
+yolo26s @1280, conf 0.15 = 9.2. Live runs 13–15 FPS; files 40–50 FPS.
+
+**Video pipeline per clip (final label):** sands 100%, bagrati-standing 100%, crossing 100%,
+hongkong 50%, geghard 22%, kobuleti 0%, bagrati-walking 0%. Fails on walking straight toward/away.
+
+Adding the user's recordings to training: crossing 94% → 100%, kobuleti 60% → 14%. One person in
+one room does not generalise.
+
+## 7. Decisions and why
+
+1. **Pose model over CNN:** ignores background/clothes, per person, 10 KB, explainable; on the
+   outside test it is within ~2 images of the best CNN.
+2. **Split by person:** neighbouring frames are near-duplicates; a random split leaks.
+3. **Outside test from a different source:** the only way the shortcut showed up.
+4. **Torso-length normalisation:** raised arms change box height, not torso.
+5. **Motion decides on video:** walking is movement; legs apart is ambiguous in one frame.
+6. **Hysteresis 0.6 / 0.4 + 0.4 s smoothing:** stops label flicker.
+7. **Shopping-street YouTube clip dropped from motion training:** auto-labeller marked 24 of 31
+   walkers as standing (slow motion, long lens).
+8. **Drift/scale features excluded from the main motion model:** a moving camera fakes them.
+   `eyrov/camera.py` was started to fix this.
+9. **DINOv3 via timm** (`vit_small_patch16_dinov3.lvd1689m`) downloads without the gated HF approval.
+10. **Own clips and EarthCam recordings are never pushed.**
+
+## 8. Known weak points (what a reviewer will point at)
+
+- Outside-test accuracy 55.6% (single frame) and 53% (video, mean of clips).
+- Walking straight toward/away from the camera fails; arm movement while standing confuses motion.
+- Outside test is only 7 clips / 90 images: wide uncertainty, no confidence intervals reported.
+- The "Standing" class comes from hand-waving/clapping videos.
+- Training data has a single viewpoint per class (the cause of the shortcut).
+- No unit tests, no CI, Windows-only launchers, no LICENSE file, no notebook.
+- README reports numbers that include unpublished own recordings, so a fresh retrain differs slightly.
+
+## 9. Improvement plan (agreed direction, not yet started)
+
+See the latest conversation. Core idea: the task fixes ~100 images per class, not *which* 100.
+Rebuild the 100 per class from many people and every viewpoint (JAAD pedestrian dataset has
+per-frame standing/walking labels), build a larger held-out test set from separate videos, add
+camera-motion compensation, report confidence intervals, then engineering polish.
+Rule: never tune on the test set; report whatever the numbers are.
+
+## 10. Working rules for agents
+
+- **Explain every step in simple English** (the user is learning; Hinglish is welcome). Report what
+  was done, why, and the result after each step.
+- **Talk before doing** for anything big: propose options with trade-offs and wait.
+- **Training must run in a visible window** with progress bars: use `train.bat`
+  (`Start-Process cmd.exe '/c "train.bat" <steps>'`) and poll `reports/last_run.txt`.
+- **Commits:** small steps, author `electrifiedchan <chandankushal1520@gmail.com>`, **no AI
+  co-author trailer**. Push after each verified step.
+- **Licences:** only CC0 / CC BY / CC BY-SA or dataset licences that allow this use. Credit authors.
+- **Verify by looking:** make contact sheets / screenshots and view them before claiming success.
+
+## 11. Gotchas
+
+- PowerShell output gets truncated or wrapped into one word per line. Write results to a file and
+  read it with the file tool. Long commands may return "exit code unknown" while still running.
+- `Out-File -Encoding utf8` in Windows PowerShell 5.1 writes a BOM. Python then fails on
+  `json.load` (use `encoding="utf-8-sig"`) or on source files ("U+FEFF"). Write files with
+  `[IO.File]::WriteAllText(..., (New-Object Text.UTF8Encoding $false))`.
+- Scripts must run from the project root (`sys.path.insert(0, ROOT)`); ad-hoc scripts need
+  `PYTHONPATH` set to the root.
+- `.bat` files need CRLF line endings (`.gitattributes` enforces it).
+- Set `HF_HUB_DISABLE_SYMLINKS_WARNING=1` and `PYTHONWARNINGS=ignore` to keep logs readable.
+- Pexels and Pixabay return HTTP 403 to automated downloads; use Wikimedia Commons or CC YouTube
+  via `yt-dlp`. EarthCam live needs a video-only format (`-f 232` / `270`).
+- GitHub does not play MP4 on file pages; the README uses `samples/demo_preview.gif` plus a
+  raw.githubusercontent.com link.
+- ffmpeg `drawtext` fails here (no fontconfig); draw text with OpenCV.
+- `build_dataset.py` wipes and rebuilds `data/processed/{kth,own,stock_test}` on each run.
+- Renaming the local folder breaks `.venv` (absolute paths); run `setup.bat` again after.
