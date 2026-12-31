@@ -1,0 +1,6 @@
+{
+ "fusion": "equal",
+ "motion_min_conf": null,
+ "fallback": "equal",
+ "chosen_on": "JAAD validation videos"
+}

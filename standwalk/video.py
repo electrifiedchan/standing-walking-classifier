@@ -24,7 +24,7 @@ import numpy as np
 from . import ROOT
 from .features import LOWER_BODY, pose_vector
 from .motion import WINDOW_S, MotionModel, window_features
-from .pose import is_usable, load_pose_model, result_to_people
+from .pose import LEG_KPTS, is_usable, load_pose_model, result_to_people
 
 MIN_LEG_CONF = 0.5
 SMOOTH_TAU_S = 0.4      # time constant of the moving average
@@ -95,7 +95,7 @@ class Detection:
 class ImageModel:
     """Pose MLP ensemble (one head per training seed), with left/right mirror averaging."""
 
-    def __init__(self, pattern: str = "pose_legs_mlp_seed*.pt"):
+    def __init__(self, pattern: str = "pose_legs_mlp_mix_seed*.pt"):
         from .models import Head
 
         paths = sorted((ROOT / "models").glob(pattern))
@@ -111,15 +111,20 @@ class ImageModel:
 class VideoAnalyzer:
     def __init__(self, imgsz: int = 640, use_image=True, use_motion=True, smooth=True,
                  motion_model: str = "motion_body.json", tracker: str = "bytetrack.yaml",
-                 pose_model: str = "yolo26n-pose", conf: float = 0.25, fusion: str = "motion_first"):
+                 pose_model: str = "yolo26n-pose", conf: float = 0.25, fusion: str = "motion_first",
+                 image_model: str = "pose_legs_mlp_mix_seed*.pt", motion_min_conf: float | None = None,
+                 fallback: str = "equal"):
         if fusion not in ("motion_first", "equal"):
             raise ValueError("fusion must be 'motion_first' or 'equal'")
+        if fallback not in ("image", "equal"):
+            raise ValueError("fallback must be 'image' or 'equal'")
         self.fusion = fusion
+        self.motion_min_conf, self.fallback = motion_min_conf, fallback
         # For far-away CCTV views use pose_model="yolo26s-pose", imgsz=1280, conf=0.15: on 12 Abbey Road
         # frames this found 9.2 people per frame against 5.4 with the defaults.
         self.pose = load_pose_model(ROOT / "models" / f"{pose_model}.pt")
         self.imgsz, self.tracker, self.conf = imgsz, tracker, conf
-        self.image = ImageModel() if use_image else None
+        self.image = ImageModel(image_model) if use_image else None
         self.motion = MotionModel.load(ROOT / "models" / motion_model) if use_motion else None
         self.smooth = smooth
         self.tracks: dict[int, Track] = {}
@@ -129,17 +134,32 @@ class VideoAnalyzer:
         self.pose.predictor = None  # forces a fresh tracker on the next call
 
     def step(self, frame: np.ndarray, t: float) -> list[Detection]:
+        return self.update(self.detect(frame), frame.shape, t)
+
+    def detect(self, frame: np.ndarray):
+        """The expensive part: find and track people. Kept separate so evaluations can cache it."""
         result = self.pose.track(frame, persist=True, imgsz=self.imgsz, conf=self.conf, verbose=False,
                                  tracker=self.tracker)[0]
+        return result_to_people(result)
+
+    def motion_reliable(self, tr: Track) -> bool:
+        """Leg movement can only be judged when the legs are clearly seen (not under a long coat,
+        not hidden). We use the average leg-keypoint confidence over the motion window."""
+        if self.motion_min_conf is None or not tr.history:
+            return True
+        return float(np.mean([h[1][LEG_KPTS, 2].mean() for h in tr.history])) >= self.motion_min_conf
+
+    def update(self, people, frame_shape, t: float) -> list[Detection]:
+        """The cheap part: score, fuse, smooth and label each tracked person."""
         out = []
-        for p in result_to_people(result):
+        for p in people:
             if p.track_id is None:
                 continue
             tr = self.tracks.setdefault(p.track_id, Track())
             dt = t - tr.last_t if tr.frames_seen else 0.0
             tr.last_t, tr.frames_seen = t, tr.frames_seen + 1
 
-            confident = p.leg_conf >= MIN_LEG_CONF and is_usable(p, frame.shape, min_height_frac=0.0,
+            confident = p.leg_conf >= MIN_LEG_CONF and is_usable(p, frame_shape, min_height_frac=0.0,
                                                                  min_height_px=40, edge_margin=0)
             if confident:
                 tr.history.append((t, p.kpts))
@@ -152,10 +172,13 @@ class VideoAnalyzer:
                 feats = window_features([h[0] for h in tr.history], [h[1] for h in tr.history])
                 p_mot = self.motion.proba(feats) if feats else None
 
-            if self.fusion == "motion_first" and p_mot is not None:
+            reliable = p_mot is not None and self.motion_reliable(tr)
+            if self.fusion == "motion_first" and reliable:
                 # Walking means moving. Legs apart in one frame can be either class, so once we have
-                # enough leg history the motion model decides and the photo model is only the first guess.
+                # enough clearly visible leg history the motion model decides.
                 p_fused = p_mot
+            elif self.fusion == "motion_first" and p_mot is not None and self.fallback == "image" and p_img is not None:
+                p_fused = p_img   # legs not clearly visible: trust the photo judge
             else:
                 zs = [_logit(q) for q in (p_img, p_mot) if q is not None]
                 p_fused = _sigmoid(sum(zs) / len(zs)) if zs else None

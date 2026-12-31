@@ -17,6 +17,7 @@ set PYTHONUTF8=1
 set PYTHONUNBUFFERED=1
 set PYTHONWARNINGS=ignore
 set HF_HUB_DISABLE_SYMLINKS_WARNING=1
+if not defined JAAD_NAME set JAAD_NAME=baseline
 
 set "STEPS=%*"
 if not "%STEPS%"=="" goto run
@@ -74,6 +75,16 @@ goto step_done
 :step_compare
 call :header "Compare training data" "The same models trained on KTH, on JAAD and on a mix, always about 100 images per class," "then tested on 422 JAAD test images and the 90 Commons images they never saw."
 "%PY%" scripts\compare_data.py
+goto step_done
+
+:step_jaadval
+call :header "Video test on JAAD validation videos" "The full video system - tracking, leg movement, smoothing - is scored against human labels" "on every frame of the 32 JAAD validation videos. Used for improving; the test videos stay untouched."
+"%PY%" scripts\eval_jaad_video.py --split val --name %JAAD_NAME% %JAAD_ARGS%
+goto step_done
+
+:step_tune
+call :header "Choose when to trust leg movement" "People are found once in the 29 JAAD validation videos, then 10 rules are tried on exactly" "the same detections. The best rule on validation is saved. Test videos are not used."
+"%PY%" scripts\tune_fusion.py
 goto step_done
 
 :step_images

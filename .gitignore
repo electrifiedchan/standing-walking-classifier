@@ -35,3 +35,7 @@ samples/setup_test_output.mp4
 
 # Personal interview guide (contains own recordings and live-camera frames)
 guide_build/
+
+# JAAD video scoring caches and per-frame dumps (regenerate with tune_fusion.py / eval_jaad_video.py)
+reports/jaad_video/*.pkl
+reports/jaad_video/*.csv

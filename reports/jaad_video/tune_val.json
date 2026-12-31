@@ -1,0 +1,152 @@
+[
+ {
+  "rule": "motion decides (current)",
+  "fusion": "motion_first",
+  "motion_min_conf": null,
+  "fallback": "equal",
+  "final": 0.72060255424105,
+  "ci95": [
+   0.5867614055605653,
+   0.8550739158295985
+  ],
+  "standing": 0.704119850187266,
+  "walking": 0.7370852582948341,
+  "stable": 0.7373463854600943,
+  "one_frame": 0.8070317795194409
+ },
+ {
+  "rule": "equal vote",
+  "fusion": "equal",
+  "motion_min_conf": null,
+  "fallback": "equal",
+  "final": 0.7953484750529709,
+  "ci95": [
+   0.6719267435298107,
+   0.8820896002371924
+  ],
+  "standing": 0.797752808988764,
+  "walking": 0.7929441411171777,
+  "stable": 0.8346412708793155,
+  "one_frame": 0.8070317795194409
+ },
+ {
+  "rule": "motion if legs >= 0.60, else image",
+  "fusion": "motion_first",
+  "motion_min_conf": 0.6,
+  "fallback": "image",
+  "final": 0.72060255424105,
+  "ci95": [
+   0.5867614055605653,
+   0.8550739158295985
+  ],
+  "standing": 0.704119850187266,
+  "walking": 0.7370852582948341,
+  "stable": 0.7373463854600943,
+  "one_frame": 0.8070317795194409
+ },
+ {
+  "rule": "motion if legs >= 0.60, else equal",
+  "fusion": "motion_first",
+  "motion_min_conf": 0.6,
+  "fallback": "equal",
+  "final": 0.72060255424105,
+  "ci95": [
+   0.5867614055605653,
+   0.8550739158295985
+  ],
+  "standing": 0.704119850187266,
+  "walking": 0.7370852582948341,
+  "stable": 0.7373463854600943,
+  "one_frame": 0.8070317795194409
+ },
+ {
+  "rule": "motion if legs >= 0.70, else image",
+  "fusion": "motion_first",
+  "motion_min_conf": 0.7,
+  "fallback": "image",
+  "final": 0.72060255424105,
+  "ci95": [
+   0.5867614055605653,
+   0.8550739158295985
+  ],
+  "standing": 0.704119850187266,
+  "walking": 0.7370852582948341,
+  "stable": 0.7373463854600943,
+  "one_frame": 0.8070317795194409
+ },
+ {
+  "rule": "motion if legs >= 0.70, else equal",
+  "fusion": "motion_first",
+  "motion_min_conf": 0.7,
+  "fallback": "equal",
+  "final": 0.72060255424105,
+  "ci95": [
+   0.5867614055605653,
+   0.8550739158295985
+  ],
+  "standing": 0.704119850187266,
+  "walking": 0.7370852582948341,
+  "stable": 0.7373463854600943,
+  "one_frame": 0.8070317795194409
+ },
+ {
+  "rule": "motion if legs >= 0.80, else image",
+  "fusion": "motion_first",
+  "motion_min_conf": 0.8,
+  "fallback": "image",
+  "final": 0.72060255424105,
+  "ci95": [
+   0.5867614055605653,
+   0.8550739158295985
+  ],
+  "standing": 0.704119850187266,
+  "walking": 0.7370852582948341,
+  "stable": 0.7373463854600943,
+  "one_frame": 0.8070317795194409
+ },
+ {
+  "rule": "motion if legs >= 0.80, else equal",
+  "fusion": "motion_first",
+  "motion_min_conf": 0.8,
+  "fallback": "equal",
+  "final": 0.72060255424105,
+  "ci95": [
+   0.5867614055605653,
+   0.8550739158295985
+  ],
+  "standing": 0.704119850187266,
+  "walking": 0.7370852582948341,
+  "stable": 0.7373463854600943,
+  "one_frame": 0.8070317795194409
+ },
+ {
+  "rule": "motion if legs >= 0.90, else image",
+  "fusion": "motion_first",
+  "motion_min_conf": 0.9,
+  "fallback": "image",
+  "final": 0.7451720628508778,
+  "ci95": [
+   0.6294447140540456,
+   0.8572812599354221
+  ],
+  "standing": 0.704119850187266,
+  "walking": 0.7862242755144897,
+  "stable": 0.7660392653750784,
+  "one_frame": 0.8070317795194409
+ },
+ {
+  "rule": "motion if legs >= 0.90, else equal",
+  "fusion": "motion_first",
+  "motion_min_conf": 0.9,
+  "fallback": "equal",
+  "final": 0.7407621510491138,
+  "ci95": [
+   0.6225795185901569,
+   0.8574701566210956
+  ],
+  "standing": 0.704119850187266,
+  "walking": 0.7774044519109617,
+  "stable": 0.7609914439085534,
+  "one_frame": 0.8070317795194409
+ }
+]

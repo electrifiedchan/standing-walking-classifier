@@ -148,6 +148,20 @@ per-frame standing/walking labels), build a larger held-out test set from separa
 camera-motion compensation, report confidence intervals, then engineering polish.
 Rule: never tune on the test set; report whatever the numbers are.
 
+## 9b. Status on 31 Dec 2026 (after the JAAD work)
+
+- JAAD added (`scripts/jaad_index.py`, `build_jaad.py`, `compare_data.py`); results in
+  `reports/data_comparison.md`. Final single-frame model: `pose_legs_mlp_mix_seed*.pt`, 78% on the
+  422-image JAAD test.
+- Video system scored on JAAD validation (`scripts/eval_jaad_video.py`, `tune_fusion.py`):
+  one frame 80.7%, "motion decides" 72.1%, equal vote 79.5% (best). `models/video_settings.json`
+  records the choice. The JAAD **test** videos have not been used for video scoring yet.
+- The live-camera "legs apart 86% → 22%" result is circular (people were selected by the motion
+  judge); JAAD human labels favour the equal vote. Correct the README accordingly.
+- Waiting on outside research results before step B (motion judge trained on JAAD train videos,
+  learned fusion) and step C (camera-motion compensation).
+- The full story for learning is in `docs/PROJECT_BOOK.md`.
+
 ## 9a. Pending small tasks
 
 - [x] `train.bat`: old "Eyrov" title replaced (never edit a .bat while a run uses it;
