@@ -1,0 +1,44 @@
+{
+ "train": {
+  "per_class": {
+   "walking": 100,
+   "standing": 88
+  },
+  "people": 148,
+  "videos": 110,
+  "per_fold": {
+   "0": {
+    "standing": 14,
+    "walking": 22
+   },
+   "1": {
+    "standing": 10,
+    "walking": 17
+   },
+   "2": {
+    "standing": 22,
+    "walking": 15
+   },
+   "3": {
+    "standing": 17,
+    "walking": 23
+   },
+   "4": {
+    "standing": 25,
+    "walking": 23
+   }
+  }
+ },
+ "test": {
+  "per_class": {
+   "walking": 368,
+   "standing": 54
+  },
+  "people_per_class": {
+   "standing": 45,
+   "walking": 210
+  },
+  "videos": 106
+ },
+ "videos_in_both": 0
+}
