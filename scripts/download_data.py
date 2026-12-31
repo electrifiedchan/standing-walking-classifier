@@ -21,7 +21,7 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from eyrov import ROOT  # noqa: E402
+from standwalk import ROOT  # noqa: E402
 
 RAW = ROOT / "data" / "raw"
 UA = {"User-Agent": "standing-walking-classifier/0.1 (standing-vs-walking classifier)"}

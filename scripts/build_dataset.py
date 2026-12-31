@@ -34,8 +34,8 @@ import pandas as pd
 from tqdm import tqdm
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from eyrov import ROOT  # noqa: E402
-from eyrov.pose import is_usable, load_pose_model, result_to_people, square_crop  # noqa: E402
+from standwalk import ROOT  # noqa: E402
+from standwalk.pose import is_usable, load_pose_model, result_to_people, square_crop  # noqa: E402
 from scripts.download_data import STOCK  # noqa: E402
 
 SEED = 42
@@ -223,7 +223,7 @@ def contact_sheet(df: pd.DataFrame, img_root: Path, path: Path, cols: int = 10, 
     for _, r in df.iterrows():
         img = cv2.resize(cv2.imread(str(img_root / "crops" / r["label"] / f"{r['id']}{IMG_EXT}")), (size, size))
         cv2.rectangle(img, (0, 0), (size, 13), (0, 0, 0), -1)
-        tag = f"{r['label'][:4]} {r['id'].split('_')[1] if r['id'].startswith('kth') else r['group']}"
+        tag = f"{r['label'][:4]} {r['id'].split('_')[1] if r['id'].startswith('kth_') else r['group']}"
         cv2.putText(img, tag, (2, 10), cv2.FONT_HERSHEY_SIMPLEX, 0.32, (0, 255, 255), 1)
         tiles.append(img)
     while len(tiles) % cols:

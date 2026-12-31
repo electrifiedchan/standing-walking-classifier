@@ -1,11 +1,11 @@
 @echo off
-rem Eyrov - run the training pipeline in a visible window with progress bars.
+rem Standing vs Walking - run the training pipeline in a visible window with progress bars.
 rem   train.bat                 shows a menu
 rem   train.bat motion video    runs the named steps: data, images, motion, video
 setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 chcp 65001 >nul
-title Eyrov - training
+title Standing vs Walking - training
 
 set "PY=%~dp0.venv\Scripts\python.exe"
 if not exist "%PY%" (
@@ -24,7 +24,7 @@ if not "%STEPS%"=="" goto run
 :menu
 cls
 echo.
-echo   EYROV - Standing vs Walking
+echo   STANDING vs WALKING - training
 echo   ===========================
 echo.
 echo   1  Build the dataset         about 5 min
@@ -64,6 +64,16 @@ rem ----------------------------------------------------------------------------
 :step_data
 call :header "Build the dataset" "The pose model finds every person in the videos. We keep only clear full-body shots" "and crop them: 100 standing and 100 walking for training, plus the outside test images."
 "%PY%" scripts\build_dataset.py
+goto step_done
+
+:step_jaad
+call :header "Build the JAAD dataset" "From 346 street videos: 100 standing and 100 walking images, each from a different person," "plus a large test set from separate videos the model never trains on."
+"%PY%" scripts\build_jaad.py
+goto step_done
+
+:step_compare
+call :header "Compare training data" "The same models trained on KTH, on JAAD and on a mix, always about 100 images per class," "then tested on 422 JAAD test images and the 90 Commons images they never saw."
+"%PY%" scripts\compare_data.py
 goto step_done
 
 :step_images

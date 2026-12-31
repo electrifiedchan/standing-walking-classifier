@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from eyrov.video import run  # noqa: E402
+from standwalk.video import run  # noqa: E402
 
 
 def main() -> None:

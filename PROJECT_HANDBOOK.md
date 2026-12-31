@@ -16,7 +16,7 @@ From the problem statement (`PS - AI , ML (1).pdf`, not in the repo):
 > Demonstrate the model's inference on a video stream.
 
 Repository: https://github.com/electrifiedchan/standing-walking-classifier (public, branch `main`; renamed from `Eyrov` on 31 Dec 2026, GitHub redirects the old address).
-Local folder: `D:\My Projects\Evora` (the folder name is old; the Python package is `eyrov`).
+Local folder: `D:\My Projects\Evora` (the folder name is old; the Python package is `standwalk`, renamed from `eyrov` on 31 Dec 2026).
 
 ## 2. Current state in one paragraph
 
@@ -47,12 +47,12 @@ the user's shell often has a different venv (`D:\Study notes\.venv`) active.
 ## 4. Repository map
 
 ```
-eyrov/pose.py        YOLO26-pose wrapper, Person dataclass, is_usable() filter, square_crop()
-eyrov/features.py    keypoint normalisation (hip-centred, torso-scaled) + 7 leg features, mirror flip
-eyrov/models.py      DINOv3 encoder, MLP Head (train/save/load), MobileNetV3 fine-tune, SigLIP 2 zero-shot
-eyrov/motion.py      1-second window features (leg_osc, knee_osc, leglen_osc, drift, scale_rate) + logistic model as JSON
-eyrov/video.py       VideoAnalyzer (track, score, fuse, smooth, hysteresis), draw(), run(), open_source()
-eyrov/camera.py      UNTRACKED, UNFINISHED: background-motion estimate for camera compensation
+standwalk/pose.py        YOLO26-pose wrapper, Person dataclass, is_usable() filter, square_crop()
+standwalk/features.py    keypoint normalisation (hip-centred, torso-scaled) + 7 leg features, mirror flip
+standwalk/models.py      DINOv3 encoder, MLP Head (train/save/load), MobileNetV3 fine-tune, SigLIP 2 zero-shot
+standwalk/motion.py      1-second window features (leg_osc, knee_osc, leglen_osc, drift, scale_rate) + logistic model as JSON
+standwalk/video.py       VideoAnalyzer (track, score, fuse, smooth, hysteresis), draw(), run(), open_source()
+standwalk/camera.py      UNTRACKED, UNFINISHED: background-motion estimate for camera compensation
 scripts/download_data.py   KTH zips + 7 Commons clips; STOCK list = clip metadata, trims, crops, licences
 scripts/build_dataset.py   200 KTH crops (folds by person), own-recording crops, 90 stock test crops
 scripts/train_eval.py      6 image models: person-grouped 5-fold CV + outside test -> reports/results.*
@@ -126,7 +126,7 @@ one room does not generalise.
 7. **Shopping-street YouTube clip dropped from motion training:** auto-labeller marked 24 of 31
    walkers as standing (slow motion, long lens).
 8. **Drift/scale features excluded from the main motion model:** a moving camera fakes them.
-   `eyrov/camera.py` was started to fix this.
+   `standwalk/camera.py` was started to fix this.
 9. **DINOv3 via timm** (`vit_small_patch16_dinov3.lvd1689m`) downloads without the gated HF approval.
 10. **Own clips and EarthCam recordings are never pushed.**
 
@@ -147,6 +147,12 @@ Rebuild the 100 per class from many people and every viewpoint (JAAD pedestrian 
 per-frame standing/walking labels), build a larger held-out test set from separate videos, add
 camera-motion compensation, report confidence intervals, then engineering polish.
 Rule: never tune on the test set; report whatever the numbers are.
+
+## 9a. Pending small tasks
+
+- [x] `train.bat`: old "Eyrov" title replaced (never edit a .bat while a run uses it;
+      cmd reads a running .bat file line by line, so editing it mid-run can break the run).
+- [ ] Rebuild the local interview guide PDF later, only if the user asks (it still says "Eyrov").
 
 ## 10. Working rules for agents
 

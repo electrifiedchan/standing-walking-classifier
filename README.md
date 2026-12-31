@@ -201,7 +201,7 @@ The scripts, in order: `build_dataset.py`, `train_eval.py`, `train_motion.py`, `
 setup.bat          one-click install and self-test
 demo.bat           live camera, webcam, video file
 train.bat          retrain everything with progress bars
-eyrov/             pose detection, features, models, motion model, video pipeline
+standwalk/             pose detection, features, models, motion model, video pipeline
 scripts/           download, dataset build, training, evaluation, demo rendering
 data/processed/    the 200 training images and 90 test images, with metadata
 models/            trained classifier weights (YOLO weights download on first run)
