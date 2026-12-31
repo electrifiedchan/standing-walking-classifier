@@ -113,13 +113,16 @@ class VideoAnalyzer:
                  motion_model: str = "motion_body.json", tracker: str = "bytetrack.yaml",
                  pose_model: str = "yolo26n-pose", conf: float = 0.25, fusion: str = "motion_first",
                  image_model: str = "pose_legs_mlp_mix_seed*.pt", motion_min_conf: float | None = None,
-                 fallback: str = "equal"):
+                 fallback: str = "equal", camera: bool = False):
         if fusion not in ("motion_first", "equal"):
             raise ValueError("fusion must be 'motion_first' or 'equal'")
         if fallback not in ("image", "equal"):
             raise ValueError("fallback must be 'image' or 'equal'")
         self.fusion = fusion
         self.motion_min_conf, self.fallback = motion_min_conf, fallback
+        from .camera import CameraMotion
+
+        self.cam = CameraMotion() if camera else None
         # For far-away CCTV views use pose_model="yolo26s-pose", imgsz=1280, conf=0.15: on 12 Abbey Road
         # frames this found 9.2 people per frame against 5.4 with the defaults.
         self.pose = load_pose_model(ROOT / "models" / f"{pose_model}.pt")
@@ -132,15 +135,25 @@ class VideoAnalyzer:
     def reset(self):
         self.tracks.clear()
         self.pose.predictor = None  # forces a fresh tracker on the next call
+        if self.cam is not None:
+            self.cam.reset()
 
     def step(self, frame: np.ndarray, t: float) -> list[Detection]:
         return self.update(self.detect(frame), frame.shape, t)
 
     def detect(self, frame: np.ndarray):
-        """The expensive part: find and track people. Kept separate so evaluations can cache it."""
+        """The expensive part: find and track people. Kept separate so evaluations can cache it.
+        With camera=True, each person also gets keypoints in background coordinates (extra['kref'])
+        and the camera-estimate quality (extra['cam_ok'], extra['cam_inliers'])."""
         result = self.pose.track(frame, persist=True, imgsz=self.imgsz, conf=self.conf, verbose=False,
                                  tracker=self.tracker)[0]
-        return result_to_people(result)
+        people = result_to_people(result)
+        if self.cam is not None:
+            self.cam.update(frame, [p.box for p in people])
+            for p in people:
+                p.extra.update(kref=self.cam.to_reference(p.kpts), cam_ok=self.cam.last_ok,
+                               cam_inliers=self.cam.last_inlier_ratio)
+        return people
 
     def motion_reliable(self, tr: Track) -> bool:
         """Leg movement can only be judged when the legs are clearly seen (not under a long coat,

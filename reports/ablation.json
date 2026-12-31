@@ -1,0 +1,420 @@
+{
+ "counts": {
+  "windows": 1142,
+  "people": 181,
+  "videos": 118,
+  "per_class": {
+   "walking": 1061,
+   "standing": 81
+  },
+  "direction_x_label": {
+   "LAT/standing": 33,
+   "LAT/walking": 904,
+   "LONG/standing": 29,
+   "LONG/walking": 141
+  },
+  "long_clothes_windows": 130
+ },
+ "results": {
+  "legs (current motion judge)": {
+   "all": {
+    "balanced": 0.9012752935153185,
+    "ci95": [
+     0.8170293426560801,
+     0.9661961852981483
+    ],
+    "n": 1142,
+    "standing_n": 81
+   },
+   "toward_away": {
+    "balanced": 0.6159207630227439,
+    "ci95": [
+     0.09674901262293813,
+     0.8870059891446752
+    ],
+    "n": 170,
+    "standing_n": 29
+   },
+   "crossing": {
+    "balanced": 0.9717920353982301,
+    "ci95": [
+     0.9478124940948044,
+     0.9894567529244949
+    ],
+    "n": 937,
+    "standing_n": 33
+   },
+   "long_clothes": {
+    "balanced": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ],
+    "n": 130,
+    "standing_n": 0
+   },
+   "false_alarm": 0.06172839506172839,
+   "missed_walkers": 0.13572101790763436
+  },
+  "legs + leg rhythm": {
+   "all": {
+    "balanced": 0.90697687948709,
+    "ci95": [
+     0.8290034438157861,
+     0.9657776023881623
+    ],
+    "n": 1142,
+    "standing_n": 81
+   },
+   "toward_away": {
+    "balanced": 0.6296160430423086,
+    "ci95": [
+     0.21938912596807333,
+     0.8903038150545998
+    ],
+    "n": 170,
+    "standing_n": 29
+   },
+   "crossing": {
+    "balanced": 0.9717920353982301,
+    "ci95": [
+     0.9459906031307065,
+     0.9898885300524057
+    ],
+    "n": 937,
+    "standing_n": 33
+   },
+   "long_clothes": {
+    "balanced": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ],
+    "n": 130,
+    "standing_n": 0
+   },
+   "false_alarm": 0.04938271604938271,
+   "missed_walkers": 0.1366635249764373
+  },
+  "legs + upper-body bob (idea 1)": {
+   "all": {
+    "balanced": 0.9342630409234242,
+    "ci95": [
+     0.8771754041907007,
+     0.9741164683889892
+    ],
+    "n": 1142,
+    "standing_n": 81
+   },
+   "toward_away": {
+    "balanced": 0.7922474932746393,
+    "ci95": [
+     0.5040970072239422,
+     0.9718426229508196
+    ],
+    "n": 170,
+    "standing_n": 29
+   },
+   "crossing": {
+    "balanced": 0.9564226334137839,
+    "ci95": [
+     0.8651404570755005,
+     0.9942213047068538
+    ],
+    "n": 937,
+    "standing_n": 33
+   },
+   "long_clothes": {
+    "balanced": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ],
+    "n": 130,
+    "standing_n": 0
+   },
+   "false_alarm": 0.06172839506172839,
+   "missed_walkers": 0.06974552309142323
+  },
+  "legs + movement, on screen": {
+   "all": {
+    "balanced": 0.8913324257339337,
+    "ci95": [
+     0.8105853137247224,
+     0.9532628886803576
+    ],
+    "n": 1142,
+    "standing_n": 81
+   },
+   "toward_away": {
+    "balanced": 0.6296160430423086,
+    "ci95": [
+     0.21713690227642513,
+     0.892448851597593
+    ],
+    "n": 170,
+    "standing_n": 29
+   },
+   "crossing": {
+    "balanced": 0.9673672566371682,
+    "ci95": [
+     0.9426538925322092,
+     0.9857365351884064
+    ],
+    "n": 937,
+    "standing_n": 33
+   },
+   "long_clothes": {
+    "balanced": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ],
+    "n": 130,
+    "standing_n": 0
+   },
+   "false_alarm": 0.07407407407407407,
+   "missed_walkers": 0.14326107445805847
+  },
+  "legs + movement, vs background": {
+   "all": {
+    "balanced": 0.8989190258433111,
+    "ci95": [
+     0.8139487252812407,
+     0.9636260832257779
+    ],
+    "n": 1142,
+    "standing_n": 81
+   },
+   "toward_away": {
+    "balanced": 0.6123746637319638,
+    "ci95": [
+     0.09127855649345622,
+     0.8870059891446752
+    ],
+    "n": 170,
+    "standing_n": 29
+   },
+   "crossing": {
+    "balanced": 0.9695796460176991,
+    "ci95": [
+     0.9454240333970172,
+     0.9878863936240397
+    ],
+    "n": 937,
+    "standing_n": 33
+   },
+   "long_clothes": {
+    "balanced": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ],
+    "n": 130,
+    "standing_n": 0
+   },
+   "false_alarm": 0.06172839506172839,
+   "missed_walkers": 0.1404335532516494
+  },
+  "legs + bob + movement vs background": {
+   "all": {
+    "balanced": 0.9366193085954317,
+    "ci95": [
+     0.8894909568011523,
+     0.9738620584336253
+    ],
+    "n": 1142,
+    "standing_n": 81
+   },
+   "toward_away": {
+    "balanced": 0.7856444118366348,
+    "ci95": [
+     0.5216615067079463,
+     0.9519384615384615
+    ],
+    "n": 170,
+    "standing_n": 29
+   },
+   "crossing": {
+    "balanced": 0.9726803432555645,
+    "ci95": [
+     0.9288926321498205,
+     0.9942204836887913
+    ],
+    "n": 937,
+    "standing_n": 33
+   },
+   "long_clothes": {
+    "balanced": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ],
+    "n": 130,
+    "standing_n": 0
+   },
+   "false_alarm": 0.06172839506172839,
+   "missed_walkers": 0.06503298774740807
+  },
+  "everything": {
+   "all": {
+    "balanced": 0.9213995648177238,
+    "ci95": [
+     0.8728329912322667,
+     0.9660210387291681
+    ],
+    "n": 1142,
+    "standing_n": 81
+   },
+   "toward_away": {
+    "balanced": 0.7896796282709708,
+    "ci95": [
+     0.5557869634340222,
+     0.9326923076923077
+    ],
+    "n": 170,
+    "standing_n": 29
+   },
+   "crossing": {
+    "balanced": 0.9423773129525341,
+    "ci95": [
+     0.8520608264287803,
+     0.9924775026432141
+    ],
+    "n": 937,
+    "standing_n": 33
+   },
+   "long_clothes": {
+    "balanced": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ],
+    "n": 130,
+    "standing_n": 0
+   },
+   "false_alarm": 0.09876543209876543,
+   "missed_walkers": 0.05843543826578701
+  },
+  "bob only": {
+   "all": {
+    "balanced": 0.8623066987817223,
+    "ci95": [
+     0.7944988572858179,
+     0.9133541192048679
+    ],
+    "n": 1142,
+    "standing_n": 81
+   },
+   "toward_away": {
+    "balanced": 0.8383467840547811,
+    "ci95": [
+     0.7414435486306127,
+     1.0
+    ],
+    "n": 170,
+    "standing_n": 29
+   },
+   "crossing": {
+    "balanced": 0.853228077232502,
+    "ci95": [
+     0.7305969475463358,
+     0.9305051348086757
+    ],
+    "n": 937,
+    "standing_n": 33
+   },
+   "long_clothes": {
+    "balanced": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ],
+    "n": 130,
+    "standing_n": 0
+   },
+   "false_alarm": 0.14814814814814814,
+   "missed_walkers": 0.1272384542884072
+  },
+  "bob + movement vs background (no legs)": {
+   "all": {
+    "balanced": 0.8821924343444922,
+    "ci95": [
+     0.8143606936304554,
+     0.9342905787864734
+    ],
+    "n": 1142,
+    "standing_n": 81
+   },
+   "toward_away": {
+    "balanced": 0.7709708975299585,
+    "ci95": [
+     0.6408066735466116,
+     0.9074780701754386
+    ],
+    "n": 170,
+    "standing_n": 29
+   },
+   "crossing": {
+    "balanced": 0.9051019039957093,
+    "ci95": [
+     0.8153742092623424,
+     0.9766691659567859
+    ],
+    "n": 937,
+    "standing_n": 33
+   },
+   "long_clothes": {
+    "balanced": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ],
+    "n": 130,
+    "standing_n": 0
+   },
+   "false_alarm": 0.12345679012345678,
+   "missed_walkers": 0.11215834118755885
+  },
+  "everything, boosted trees": {
+   "all": {
+    "balanced": 0.8563258514562315,
+    "ci95": [
+     0.7674534239957035,
+     0.9186372264213499
+    ],
+    "n": 1142,
+    "standing_n": 81
+   },
+   "toward_away": {
+    "balanced": 0.7303741746148202,
+    "ci95": [
+     0.28899841017488076,
+     0.9049017549122543
+    ],
+    "n": 170,
+    "standing_n": 29
+   },
+   "crossing": {
+    "balanced": 0.8424007776883884,
+    "ci95": [
+     0.7338710510242124,
+     0.942970428539653
+    ],
+    "n": 937,
+    "standing_n": 33
+   },
+   "long_clothes": {
+    "balanced": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ],
+    "n": 130,
+    "standing_n": 0
+   },
+   "false_alarm": 0.2345679012345679,
+   "missed_walkers": 0.0527803958529689
+  }
+ }
+}

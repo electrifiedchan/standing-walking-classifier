@@ -167,8 +167,16 @@ Rule: never tune on the test set; report whatever the numbers are.
 Rule for all of them: choose on JAAD **validation** videos only; the 126 test videos are run once, at the end.
 
 - [x] T0. Add `LICENSE` (AGPL-3.0, because Ultralytics YOLO is AGPL-3.0).
-- [ ] T1. Camera-motion compensation (`standwalk/camera.py`): background points + RANSAC similarity
-      transform; movement and size change measured relative to the background.
+- [x] T1. Camera-motion compensation (`standwalk/camera.py`): works (estimate found in 100% of JAAD
+      frames) but a single image transform cannot handle parallax from a forward-moving car: a walker
+      followed by the car looked still, an approached stander looked like he was walking. In the
+      ablation it added nothing on top of the leg features (90.1% vs 89.9%).
+- [x] T2a/T2c. JAAD tracklets (`scripts/build_tracklets.py`, `standwalk/temporal.py`) and ablation
+      (`scripts/ablate_features.py`, `reports/ablation.md`): 1,142 windows, 181 people, 118 videos.
+      Upper-body bob (idea 1) is the one addition that helps: 90.1% -> 93.4% overall, toward/away
+      62% -> 79%, long-clothes walkers caught 50% -> 67%, false alarms unchanged at 6%. Paired
+      resampling: +3.3 points, range -1.0 to +7.9 (better in 93% of resamples). Only 15 standing
+      people, so standing results are the weak point.
 - [ ] T2. Motion judge trained on JAAD training-video tracklets (human labels), with and without
       compensated movement; then a small GRU on body-point sequences, compared with the logistic model.
 - [ ] T3. Learned fusion: a small stacker trained on out-of-fold predictions, using reliability signals

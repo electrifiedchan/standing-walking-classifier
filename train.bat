@@ -87,6 +87,21 @@ call :header "Choose when to trust leg movement" "People are found once in the 2
 "%PY%" scripts\tune_fusion.py
 goto step_done
 
+:step_trackval
+call :header "Build JAAD tracklets - validation videos" "Every tracked person is cut into 2-second pieces with the human label," "and rhythm, leg and movement features are measured for each piece."
+"%PY%" scripts\build_tracklets.py --split val
+goto step_done
+
+:step_tracktrain
+call :header "Build JAAD tracklets - training videos" "Same as above for the 188 training videos. People are found and tracked once and saved," "so later experiments reuse them. This is the longest step, about 30-40 minutes."
+"%PY%" scripts\build_tracklets.py --split train
+goto step_done
+
+:step_ablate
+call :header "Which motion features help? (ablation)" "The same model is trained with different feature groups and scored with 5-fold" "cross-validation grouped by video, on JAAD training and validation videos only."
+"%PY%" scripts\ablate_features.py
+goto step_done
+
 :step_images
 call :header "Train the image models" "Six models learn Standing vs Walking from single photos. Each is tested on people it never saw" "- 5 rounds, the home test - and then on brand-new footage, the outside test."
 "%PY%" scripts\train_eval.py
@@ -149,5 +164,6 @@ if exist reports\video_results.md (
 echo.
 if "%FAILED%"=="1" (echo   One step failed - see the messages above.) else (echo   All steps finished.)
 echo.
-pause
+echo   This window closes by itself in 2 minutes. Press any key to close it now.
+timeout /t 120 >nul
 endlocal
