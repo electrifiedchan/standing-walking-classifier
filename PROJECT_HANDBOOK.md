@@ -162,6 +162,27 @@ Rule: never tune on the test set; report whatever the numbers are.
   learned fusion) and step C (camera-motion compensation).
 - The full story for learning is in `docs/PROJECT_BOOK.md`.
 
+## 9c. Improvement tasks (agreed 31 Dec 2026, from the outside research)
+
+Rule for all of them: choose on JAAD **validation** videos only; the 126 test videos are run once, at the end.
+
+- [x] T0. Add `LICENSE` (AGPL-3.0, because Ultralytics YOLO is AGPL-3.0).
+- [ ] T1. Camera-motion compensation (`standwalk/camera.py`): background points + RANSAC similarity
+      transform; movement and size change measured relative to the background.
+- [ ] T2. Motion judge trained on JAAD training-video tracklets (human labels), with and without
+      compensated movement; then a small GRU on body-point sequences, compared with the logistic model.
+- [ ] T3. Learned fusion: a small stacker trained on out-of-fold predictions, using reliability signals
+      (box height, track age, camera-estimate quality) instead of a fixed equal vote.
+- [ ] T4. Lock settings on validation; one run on the JAAD test videos. Report balanced accuracy,
+      plain accuracy (for comparison with papers), macro-F1, and front/back, side and small-people subsets.
+- [ ] T5. Update README, book and handbook with final numbers; cite Li et al. and Varytimidis et al.
+      (their 88.7% / 85% are plain accuracy on mostly-walking test sets).
+- [ ] T6. Colab experiment with a large video model (e.g. VideoMAE V2) on JAAD person tracklets:
+      an upper bound, and a possible teacher for distilling into the small real-time model.
+      The laptop GPU is not a reason to skip big models for experiments; Colab can run them.
+      Real-time, per-person inference on modest hardware is a deployment goal, not an excuse.
+- Later, optional: PIE (74 GB), person-crop temporal stream, PoseC3D, 3D pose lifting as an ablation.
+
 ## 9a. Pending small tasks
 
 - [x] `train.bat`: old "Eyrov" title replaced (never edit a .bat while a run uses it;

@@ -402,7 +402,7 @@ walking correct) and 55.6% on Commons. These were the submitted numbers.
 | Skip frames within ±0.5 s of a label change | use all frames | Start/stop moments are ambiguous even for humans |
 | Improve on validation, test once | tune until the test reaches a target (85% was suggested) | Tuning on the test makes the number fake |
 | Keep own recordings and EarthCam recordings private | publish | Privacy; EarthCam has no reuse licence |
-| Not used: big video models (VideoMAE etc.) | — | Need much more data, heavy for 4 GB, label whole clips not people |
+| Big video models (VideoMAE etc.) not in the live system | in the live system | Too costly to run per person, every frame, in real time; they label clips, not people. Not a laptop excuse: they can be tested on Colab as an upper bound or teacher (task T6) |
 | Not used: the Blood programming language | — | Pre-alpha, no ML libraries, would not run the models |
 | Deferred: 3D pose lifting | — | Most promising long-term fix for front/back views, but larger effort |
 
