@@ -1,14 +1,14 @@
 @echo off
-rem Eyrov - one-click setup: environment, packages, model weights and a self-test.
+rem Standing vs Walking - one-click setup: environment, packages, model weights and a self-test.
 rem Safe to run again: steps that are already done are skipped.
 setlocal
 cd /d "%~dp0"
 chcp 65001 >nul
-title Eyrov - setup
+title Standing vs Walking - setup
 
 echo.
-echo   EYROV - one-click setup
-echo   =======================
+echo   STANDING vs WALKING - one-click setup
+echo   ======================================
 echo.
 
 rem ---- 1. Python ---------------------------------------------------------------------------
@@ -73,12 +73,12 @@ set HF_HUB_DISABLE_SYMLINKS_WARNING=1
 if not exist samples\setup_test_output.mp4 goto fail
 
 echo.
-echo   =====================================================================
+echo   ====================================================================================
 echo    Setup finished. The self-test output is samples\setup_test_output.mp4
 echo.
 echo    demo.bat   live street camera, webcam or your own video
 echo    train.bat  rebuild the dataset and retrain, with progress bars
-echo   =====================================================================
+echo   ====================================================================================
 echo.
 set "OPEN="
 set /p OPEN=  Open the demo menu now? [Y/N]: 

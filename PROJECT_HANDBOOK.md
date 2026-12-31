@@ -1,4 +1,4 @@
-# Eyrov project handbook
+# Project handbook: Standing vs Walking classifier
 
 Read this first if you are picking up the project (person or AI agent). It records what was built,
 why each decision was made, what failed, and how to work in this repository.
@@ -15,7 +15,7 @@ From the problem statement (`PS - AI , ML (1).pdf`, not in the repo):
 > Walking. Use a dataset containing approximately 100 images per class for training and validation.
 > Demonstrate the model's inference on a video stream.
 
-Repository: https://github.com/electrifiedchan/Eyrov (public, branch `main`).
+Repository: https://github.com/electrifiedchan/standing-walking-classifier (public, branch `main`; renamed from `Eyrov` on 31 Dec 2026, GitHub redirects the old address).
 Local folder: `D:\My Projects\Evora` (the folder name is old; the Python package is `eyrov`).
 
 ## 2. Current state in one paragraph

@@ -1,4 +1,4 @@
-"""Eyrov: Standing vs Walking classification from images, with temporal reasoning on video."""
+"""Standing vs Walking classification from images, with temporal reasoning on video."""
 
 from pathlib import Path
 

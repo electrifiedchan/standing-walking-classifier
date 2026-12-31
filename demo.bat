@@ -1,12 +1,12 @@
 @echo off
-rem Eyrov - live and video demos in a visible window.
+rem Standing vs Walking - live and video demos in a visible window.
 rem   demo.bat            shows a menu
 rem   demo.bat live       Abbey Road live camera
 rem   demo.bat render     render the annotated demo videos
 setlocal
 cd /d "%~dp0"
 chcp 65001 >nul
-title Eyrov - demo
+title Standing vs Walking - demo
 set "PY=%~dp0.venv\Scripts\python.exe"
 if not exist "%PY%" (
     echo Could not find the Python environment in .venv - see README.md for setup.
@@ -25,7 +25,7 @@ if not "%CHOICE%"=="" goto %CHOICE%
 :menu
 cls
 echo.
-echo   EYROV - demos
+echo   STANDING vs WALKING - demos
 echo   =============
 echo.
 echo   1  Live street camera, Abbey Road London   press q in the video window to stop

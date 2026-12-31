@@ -267,7 +267,7 @@ def run(src: str, save: str | None = None, show: bool = False, max_seconds: floa
                                          (vis.shape[1], vis.shape[0]))
             writer.write(vis)
         if show:
-            cv2.imshow("Eyrov - Standing vs Walking (q to quit)", vis)
+            cv2.imshow("Standing vs Walking (q to quit)", vis)
             if cv2.waitKey(1) & 0xFF == ord("q"):
                 break
         if csv_path:
