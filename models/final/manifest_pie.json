@@ -1,0 +1,30 @@
+{
+ "files": {
+  "motion_bob2s.json": "6e3c275396e3fdb4",
+  "motion_M1.json": "e886d613d81772a4",
+  "photo_d0_seed0.pt": "4a849aebccf95b9c",
+  "photo_d0_seed1.pt": "4731a0c88eac6d87",
+  "photo_d0_seed2.pt": "f1270377f3e391a7",
+  "photo_d1_seed0.pt": "01e878d6e9c2c131",
+  "photo_d1_seed1.pt": "2efd2b0eaec3759a",
+  "photo_d1_seed2.pt": "f523ed5e823286a0",
+  "photo_d2_seed0.pt": "a293648d2256a9cf",
+  "photo_d2_seed1.pt": "1477a4ed0182a6f8",
+  "photo_d2_seed2.pt": "aca6d078cbdeaca0",
+  "photo_d3_seed0.pt": "9c185e5e52f28f1f",
+  "photo_d3_seed1.pt": "a32914aa4278acd3",
+  "photo_d3_seed2.pt": "c503a6b821d3b882",
+  "photo_d4_seed0.pt": "83b6cfb9bd7cd184",
+  "photo_d4_seed1.pt": "39bbc63ae30ec5e7",
+  "photo_d4_seed2.pt": "706ca3b604d11d88"
+ },
+ "motion_body.json": "0717772949d37930",
+ "pie_training_sets": [
+  "set01",
+  "set02",
+  "set05"
+ ],
+ "pie_windows": 1189,
+ "pie_standing_people_in_windows": 36,
+ "set03_listing_sha": "caaa5713c83e550e"
+}
