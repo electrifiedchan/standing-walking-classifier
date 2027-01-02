@@ -45,31 +45,78 @@ def sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()[:16]
 
 
+def git(*a) -> str:
+    return subprocess.run(["git", *a], capture_output=True, text=True, cwd=ROOT).stdout.strip()
+
+
+def hashes_now() -> dict:
+    import cv2
+    import torch
+    import ultralytics
+    h = {p.name: sha(p) for p in sorted(FINAL.glob("*")) if not p.name.startswith("manifest")}
+    h["motion_body.json"] = sha(ROOT / "models" / "motion_body.json")
+    h["yolo26n-pose.pt"] = sha(ROOT / "models" / "yolo26n-pose.pt")
+    h["bytetrack.yaml"] = sha(Path(ultralytics.__file__).parent / "cfg" / "trackers" / "bytetrack.yaml")
+    for z in ("annotations.zip", "annotations_vehicle.zip"):
+        h[z] = sha(PIE / "repo" / "annotations" / z)
+    h["set03_listing.txt"] = sha(PIE / "set03_listing.txt")
+    h["versions"] = f"ultralytics {ultralytics.__version__}, torch {torch.__version__}, cv2 {cv2.__version__}"
+    return h
+
+
+def check_clips() -> None:
+    """All 19 listed clips present with the exact listed byte sizes, and nothing else."""
+    listed = dict(line.split() for line in (PIE / "set03_listing.txt").read_text(encoding="utf-8-sig").split("\n") if line.strip())
+    have = {p.name: p.stat().st_size for p in (PIE / "clips" / "set03").glob("*.mp4")}
+    bad = {n: (have.get(n), int(s)) for n, s in listed.items() if have.get(n) != int(s)}
+    extra = set(have) - set(listed)
+    if bad or extra:
+        sys.exit(f"set03 clips incomplete or unexpected: {bad} extra {sorted(extra)}")
+
+
 def preflight() -> dict:
-    if RESULT.exists() or STARTED.exists():
-        sys.exit("The PIE test has already been started. Report any new run separately.")
-    if subprocess.run(["git", "status", "--porcelain", "-uno"], capture_output=True, text=True, cwd=ROOT).stdout.strip():
+    """First start: everything clean and complete. Resume (pre-registered amendment, 2 Jan 2027): allowed
+    only if no result exists and git HEAD and every hash equal those recorded at the first start."""
+    if RESULT.exists():
+        sys.exit("The PIE test result already exists. Report any new run separately.")
+    if git("status", "--porcelain", "-uno"):
         sys.exit("Uncommitted changes to tracked files; commit first.")
+    check_clips()
     man = json.loads((FINAL / "manifest_pie.json").read_text())
-    now = {p.name: sha(p) for p in sorted(FINAL.glob("*")) if not p.name.startswith("manifest")}
-    if now != man["files"] or sha(ROOT / "models" / "motion_body.json") != man["motion_body.json"] \
-            or sha(PIE / "set03_listing.txt") != man["set03_listing_sha"]:
+    now = hashes_now()
+    locked = {k: v for k, v in now.items() if k in man["files"]}
+    if locked != man["files"] or now["motion_body.json"] != man["motion_body.json"] \
+            or now["set03_listing.txt"] != man["set03_listing_sha"]:
         sys.exit("Model or listing hashes do not match models/final/manifest_pie.json.")
-    info = {"git": subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip(),
-            "started": time.strftime("%Y-%m-%d %H:%M:%S"), "model_hashes": now}
+    head = git("rev-parse", "--short", "HEAD")
+    if STARTED.exists():
+        prev = json.loads(STARTED.read_text(encoding="utf-8"))
+        if prev["git"] != head or prev["hashes"] != now:
+            sys.exit("A previous start exists with different code or files; a resume is not allowed.")
+        prev.setdefault("resumes", []).append(time.strftime("%Y-%m-%d %H:%M:%S"))
+        STARTED.write_text(json.dumps(prev, indent=1), encoding="utf-8")
+        return prev
+    for p in (PIE / "ann" / "annotations" / "set03", PIE / "ann" / "annotations_vehicle" / "set03", OUT / "cache_pie_test_cam.pkl"):
+        if p.exists():
+            sys.exit(f"{p} exists before the first start; set03 must be untouched.")
+    info = {"git": head, "started": time.strftime("%Y-%m-%d %H:%M:%S"), "hashes": now}
     STARTED.write_text(json.dumps(info, indent=1), encoding="utf-8")
+    subprocess.run(["git", "add", "-f", str(STARTED)], cwd=ROOT)
+    subprocess.run(["git", "commit", "-q", "-m", "PIE set03 test started (record written by test_pie.py)"], cwd=ROOT)
+    info["git_started_commit"] = git("rev-parse", "--short", "HEAD")
     return info
 
 
 def extract_set03() -> dict:
     """Only now, inside the test run: pull set03 entries out of the official annotation zips."""
-    hashes = {}
     for z in ("annotations.zip", "annotations_vehicle.zip"):
-        zp = PIE / "repo" / "annotations" / z
-        hashes[z] = sha(zp)
-        with zipfile.ZipFile(zp) as f:
+        with zipfile.ZipFile(PIE / "repo" / "annotations" / z) as f:
             f.extractall(PIE / "ann", members=[m for m in f.namelist() if "set03" in m])
-    return hashes
+    n_ann = len(list((PIE / "ann" / "annotations" / "set03").glob("video_*_annt.xml")))
+    n_obd = len(list((PIE / "ann" / "annotations_vehicle" / "set03").glob("video_*_obd.xml")))
+    if n_ann != 19 or n_obd != 19:
+        sys.exit(f"Expected 19 annotation and 19 OBD files for set03, got {n_ann} and {n_obd}.")
+    return {"set03_annotation_files": n_ann, "set03_obd_files": n_obd}
 
 
 def ego(video: str) -> dict:
@@ -83,11 +130,12 @@ def blocks(lab: pd.DataFrame) -> np.ndarray:
     out = np.empty(len(lab), object)
     for v, g in lab.groupby("video"):
         e = ego(v)
+        tf = g.groupby("frame").t.first()
         fr = np.sort(g.frame.unique())
         run, prev, start_t, ids = 0, None, None, {}
         for f in fr:
             st = e.get(int(f), False)
-            t = f / 30.0
+            t = float(tf[f])
             if st != prev or t - start_t > BLOCK_S:
                 run, prev, start_t = run + 1, st, t
             ids[f] = f"{v}#{run}"
@@ -102,7 +150,17 @@ def boot_weights(units, n=2000):
 
 
 def ba_w(y, ok, w):
-    return np.mean([(ok * w)[y == c].sum() / max(w[y == c].sum(), 1e-9) for c in (0, 1)])
+    """Balanced accuracy with row weights; NaN if a resample has no rows of one class (dropped later)."""
+    d = [w[y == c].sum() for c in (0, 1)]
+    if min(d) <= 0:
+        return np.nan
+    return np.mean([(ok * w)[y == c].sum() / d[c] for c in (0, 1)])
+
+
+def pct(a, q):
+    a = np.asarray(a, float)
+    a = a[~np.isnan(a)]
+    return float(np.percentile(a, q)) if len(a) else float("nan")
 
 
 def metrics(lab, pred, units_b, units_p) -> dict:
@@ -113,8 +171,8 @@ def metrics(lab, pred, units_b, units_p) -> dict:
     bb = np.array([ba_w(y, ok, w) for w in Wb])
     bp = np.array([ba_w(y, ok, w) for w in Wp])
     g = pd.DataFrame({"p": lab.ped.values, "y": y, "ok": ok}).groupby(["p", "y"]).ok.mean().reset_index().groupby("y").ok.mean()
-    return {"ba": float(ba_w(y, ok, np.ones(len(y)))), "ci_blocks": [float(np.percentile(bb, 2.5)), float(np.percentile(bb, 97.5))],
-            "ci_peds": [float(np.percentile(bp, 2.5)), float(np.percentile(bp, 97.5))],
+    return {"ba": float(ba_w(y, ok, np.ones(len(y)))), "ci_blocks": [pct(bb, 2.5), pct(bb, 97.5)], "boot_dropped": int(np.isnan(bb).sum() + np.isnan(bp).sum()),
+            "ci_peds": [pct(bp, 2.5), pct(bp, 97.5)],
             "standing": float(ok[y == 0].mean()), "walking": float(ok[y == 1].mean()),
             "person_ba": float(g.mean()) if len(g) == 2 else float("nan"), "accuracy": float(ok.mean()),
             "majority": float(max(y.mean(), 1 - y.mean())), "macro_f1": float(f1_score(y, hard, average="macro")),
@@ -151,6 +209,12 @@ def run(sets, cache_file: Path, tag: str, info: dict) -> None:
     df.to_csv(OUT / f"pie_{tag}_rows.csv.gz", index=False)
 
     lab = df[df.label.notna()].reset_index(drop=True)
+    # coverage checks (amendment): every clip with labels is scored, OBD covers every labelled frame
+    missing = sorted(set(ann.video) - set(lab.video))
+    no_obd = [v for v in lab.video.unique() if not set(lab[lab.video == v].frame) <= set(ego(v))]
+    per_clip = lab.groupby("video").size().to_dict()
+    if tag == "test" and (missing or no_obd):
+        sys.exit(f"Coverage check failed: clips without scored frames {missing}, clips with OBD gaps {no_obd}")
     e = {v: ego(v) for v in lab.video.unique()}
     lab["stopped"] = [e[v].get(int(f), False) for v, f in zip(lab.video, lab.frame)]
     h = ann.set_index(["ped", "frame"])
@@ -160,7 +224,7 @@ def run(sets, cache_file: Path, tag: str, info: dict) -> None:
                "small (< 150 px)": lab.ann_h.values < SMALL_PX}
     res = {**info, "tag": tag, "sets": sets, "videos": int(lab.video.nunique()), "frames": len(lab), "people": int(lab.ped.nunique()),
            "standing_people": int(lab[lab.label == "standing"].ped.nunique()), "motion_coverage": float(lab.bob2s.notna().mean()),
-           "blocks": int(lab.block.nunique()), "runtime_s": round(time.time() - t0), "results": {}}
+           "blocks": int(lab.block.nunique()), "frames_per_clip": per_clip, "clips_missing": missing, "runtime_s": round(time.time() - t0), "results": {}}
     for sname, m in subsets.items():
         if not m.any() or lab[m].label.nunique() < 2:
             continue
@@ -172,8 +236,8 @@ def run(sets, cache_file: Path, tag: str, info: dict) -> None:
         res["results"][sname] = {"counts": {"frames": int(m.sum()), "people": int(L.ped.nunique()),
                                             "standing_people": int(L[L.label == "standing"].ped.nunique())},
                                  "primary_minus_photo": {"mean": float(pr["ba"] - rf["ba"]),
-                                                         "ci_blocks": [float(np.percentile(db, 2.5)), float(np.percentile(db, 97.5))],
-                                                         "ci_peds": [float(np.percentile(dp, 2.5)), float(np.percentile(dp, 97.5))]},
+                                                         "ci_blocks": [pct(db, 2.5), pct(db, 97.5)],
+                                                         "ci_peds": [pct(dp, 2.5), pct(dp, 97.5)]},
                                  **{n: {k: v for k, v in x.items() if not k.startswith("_")} for n, x in r.items()}}
     out = ROOT / "reports" / ("pie_test_result" if tag == "test" else "pie_parity")
     out.with_suffix(".json").write_text(json.dumps(res, indent=1, default=float), encoding="utf-8")
@@ -206,7 +270,6 @@ def main() -> None:
         return
     info = preflight()
     info["annotation_zip_hashes"] = extract_set03()
-    PT.PIE_TEST_SETS.clear()          # the guard is lifted only inside the pre-registered test run
     run(["set03"], OUT / "cache_pie_test_cam.pkl", "test", info)
 
 

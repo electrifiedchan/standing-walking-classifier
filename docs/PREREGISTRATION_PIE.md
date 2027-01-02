@@ -49,3 +49,18 @@ had few stopped-car standing frames. PIE set03 is an independent place to check 
 - Task rule: the photo judge is trained on 100 images per class (50 KTH + 50 JAAD per class). Video windows
   for the motion judge are additional tracking data, stated openly.
 - The result is reported as it comes out. Nothing is changed after it.
+
+## Amendment 1 (2 Jan 2027, after a pre-flight review, before any set03 clip was complete)
+
+Harness changes only; models, options, metrics and subsets are unchanged.
+- The test starts only if all 19 listed clips are present with exactly the listed byte sizes and nothing
+  else, and no set03 annotations or test cache exist yet.
+- After extraction it requires 19 annotation and 19 OBD files; it stops if any clip with labels ends up
+  with no scored frames or if OBD data misses a labelled frame. Frames per clip are reported.
+- Hashes of the YOLO weights, the ByteTrack config and both annotation zips, plus library versions, are
+  recorded. The start record is committed to git immediately.
+- **Resume rule:** if the run crashes, it may be resumed only if no result exists and git HEAD and every
+  recorded hash are identical to the first start; each resume is logged.
+- Block bootstrap uses each frame's own time stamp (not an assumed 30 FPS); resamples missing a class are
+  dropped and counted.
+- The parity run was repeated after these changes.
