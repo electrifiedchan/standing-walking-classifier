@@ -39,3 +39,6 @@ guide_build/
 # JAAD video scoring caches and per-frame dumps (regenerate with tune_fusion.py / eval_jaad_video.py)
 reports/jaad_video/*.pkl
 reports/jaad_video/*.csv
+
+# PIE raw data (videos and annotations), re-download from the official sources
+data/raw/pie/

@@ -227,6 +227,20 @@ stacker on those predictions plus reliability signals. Choose on validation, the
 - Known launcher quirk: long Python steps sometimes finish (results written) without `last_run.txt`
   getting "DONE". Check the output files, not only the log.
 
+## 9e. Phase 2: raise accuracy honestly (started 2 Jan 2027, committed BEFORE any PIE download)
+
+- **PIE set03 is the new held-out test.** Nothing from set03 (videos or labels) is opened, counted
+  or used until a new pre-registration is committed. Code must refuse set03 (see `PIE_TEST_SETS`).
+- Training / selection: PIE set01, set02, set05 (about 9.4 GB), plus JAAD training videos.
+  set04 / set06 only if more standers are needed. Splits are by set (clips within a set are continuous).
+- Order: (1) post-hoc diagnosis of why the motion judge failed on JAAD test standers (hypotheses only);
+  (2) PIE tracklets, motion judge with many more standers; (3) at most a 5-feature reliability stacker;
+  (4) class-prior offset as a pre-registered second operating point, not the headline. 3-s window dropped.
+- Adoption rule: a change counts only if it helps on BOTH JAAD out-of-fold and PIE out-of-fold.
+- New test bootstrap: over pedestrians (or video × minute blocks), because set03 has only 19 videos.
+- Keep a compliant variant capped at about 100 training people per class.
+- The JAAD test may be reported again only as a labelled "second look".
+
 ## 9a. Pending small tasks
 
 - [x] `train.bat`: old "Eyrov" title replaced (never edit a .bat while a run uses it;
