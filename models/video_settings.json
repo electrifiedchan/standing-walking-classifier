@@ -1,6 +1,26 @@
 {
- "fusion": "equal",
- "motion2s": "motion2s_legs_bob_train.json",
- "camera": true,
- "chosen_on": "JAAD validation videos (tune_video2.py)"
+ "primary": {
+  "fusion": "equal",
+  "image_model": "final/photo_*.pt",
+  "motion2s": "final/motion_bob2s.json",
+  "motion_min_conf": null,
+  "fallback": "equal",
+  "camera": true,
+  "imgsz": 960,
+  "conf": 0.25
+ },
+ "secondary": {
+  "fusion": "motion_first",
+  "image_model": "final/photo_*.pt",
+  "motion_model": "motion_body.json",
+  "motion2s": null,
+  "motion_min_conf": null,
+  "fallback": "equal"
+ },
+ "smoothing": {
+  "tau_s": 0.4,
+  "up": 0.6,
+  "down": 0.4
+ },
+ "chosen_on": "out-of-fold JAAD training videos (reports/selection_oof.md); see docs/PREREGISTRATION.md"
 }

@@ -107,6 +107,16 @@ call :header "Compare motion judges in the full video system" "The old 1-second 
 "%PY%" scripts\tune_video2.py
 goto step_done
 
+:step_fusion
+call :header "Learned fusion (out-of-fold)" "Both judges are retrained 5 times, each time without one group of training videos, and the" "fusion model learns only from their answers on videos they never saw. Then validation."
+"%PY%" scripts\fusion_oof.py
+goto step_done
+
+:step_select
+call :header "Choose video settings fairly (out-of-fold, same frames)" "All options - photo only, motion judges, equal vote, learned fusion - are scored on the same" "frames of 188 training videos, with judges that never saw those videos. 5 photo-judge draws."
+"%PY%" scripts\select_oof.py
+goto step_done
+
 :step_images
 call :header "Train the image models" "Six models learn Standing vs Walking from single photos. Each is tested on people it never saw" "- 5 rounds, the home test - and then on brand-new footage, the outside test."
 "%PY%" scripts\train_eval.py

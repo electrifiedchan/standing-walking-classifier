@@ -34,8 +34,8 @@ def main() -> None:
     ap.add_argument("--pose-model", default="yolo26n-pose",
                     help="person/pose detector: yolo26n-pose (fast) or yolo26s-pose (finds more small people)")
     ap.add_argument("--conf", type=float, default=0.25, help="detector confidence cut-off; lower finds more people")
-    ap.add_argument("--fusion", default="motion_first", choices=["motion_first", "equal"],
-                    help="motion_first: leg movement decides once available; equal: photo and motion vote equally")
+    ap.add_argument("--fusion", default="equal", choices=["motion_first", "equal"],
+                    help="equal (default, chosen on out-of-fold JAAD training videos): photo and motion vote equally; motion_first: motion decides once available")
     ap.add_argument("--no-image", action="store_true")
     ap.add_argument("--no-motion", action="store_true")
     ap.add_argument("--no-smooth", action="store_true")

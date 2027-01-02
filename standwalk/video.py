@@ -46,6 +46,21 @@ def _sigmoid(z: float) -> float:
     return 1 / (1 + math.exp(-z))
 
 
+FUSION_FEATURES = ["z_img", "z_mot", "has_img", "has_mot", "age", "log_h", "z_img_x_logh", "z_mot_x_logh", "z_mot_x_age"]
+
+
+def fusion_features(p_img, p_mot, age: float, height_px: float) -> dict | None:
+    """Inputs of the learned fusion. Missing judges give z = 0 with has_* = 0."""
+    if p_img is None and p_mot is None:
+        return None
+    zi = max(-6.0, min(6.0, _logit(p_img))) if p_img is not None else 0.0
+    zm = max(-6.0, min(6.0, _logit(p_mot))) if p_mot is not None else 0.0
+    a = min(age, 5.0) / 5.0
+    lh = math.log(max(height_px, 20.0) / 200.0)
+    return {"z_img": zi, "z_mot": zm, "has_img": float(p_img is not None), "has_mot": float(p_mot is not None),
+            "age": a, "log_h": lh, "z_img_x_logh": zi * lh, "z_mot_x_logh": zm * lh, "z_mot_x_age": zm * a}
+
+
 # --------------------------------------------------------------------------------------------
 # Opening sources: webcam index, file, RTSP/HTTP URL, or YouTube (including live)
 # --------------------------------------------------------------------------------------------
@@ -79,6 +94,7 @@ class Track:
     history: deque = field(default_factory=lambda: deque())  # (t, kpts) for confident frames
     history2: deque = field(default_factory=lambda: deque())  # (t, kpts, kref, box), last 2 s, for the 2-s judge
     z_smooth: float | None = None
+    first_t: float | None = None
     last_t: float = 0.0
     state: str = "unsure"
     frames_seen: int = 0
@@ -94,6 +110,7 @@ class Detection:
     p_fused: float | None
     p_smooth: float | None
     state: str
+    age: float = 0.0   # seconds since this track was first seen
 
 
 class ImageModel:
@@ -115,11 +132,15 @@ class ImageModel:
 class VideoAnalyzer:
     def __init__(self, imgsz: int = 640, use_image=True, use_motion=True, smooth=True,
                  motion_model: str = "motion_body.json", tracker: str = "bytetrack.yaml",
-                 pose_model: str = "yolo26n-pose", conf: float = 0.25, fusion: str = "motion_first",
-                 image_model: str = "pose_legs_mlp_mix_seed*.pt", motion_min_conf: float | None = None,
-                 fallback: str = "equal", camera: bool = False, motion2s: str | None = None):
-        if fusion not in ("motion_first", "equal"):
-            raise ValueError("fusion must be 'motion_first' or 'equal'")
+                 pose_model: str = "yolo26n-pose", conf: float = 0.25, fusion: str = "equal",
+                 image_model: str = "final/photo_*.pt", motion_min_conf: float | None = None,
+                 fallback: str = "equal", camera: bool = True, motion2s: str | None = "final/motion_bob2s.json",
+                 stacker: str = "fusion_stacker.json"):
+        if fusion not in ("motion_first", "equal", "learned"):
+            raise ValueError("fusion must be 'motion_first', 'equal' or 'learned'")
+        # Learned fusion: a small logistic model (see scripts/fusion_oof.py) that decides how much to
+        # trust each judge from how sure each one is, how long the person has been tracked and their size.
+        self.stacker = MotionModel.load(ROOT / "models" / stacker) if fusion == "learned" else None
         if fallback not in ("image", "equal"):
             raise ValueError("fallback must be 'image' or 'equal'")
         self.fusion = fusion
@@ -178,6 +199,9 @@ class VideoAnalyzer:
             tr = self.tracks.setdefault(p.track_id, Track())
             dt = t - tr.last_t if tr.frames_seen else 0.0
             tr.last_t, tr.frames_seen = t, tr.frames_seen + 1
+            if tr.first_t is None:
+                tr.first_t = t
+            age = t - tr.first_t
 
             confident = p.leg_conf >= MIN_LEG_CONF and is_usable(p, frame_shape, min_height_frac=0.0,
                                                                  min_height_px=40, edge_margin=0)
@@ -204,7 +228,10 @@ class VideoAnalyzer:
                 p_mot = self.motion.proba(feats) if feats else None
 
             reliable = p_mot is not None and self.motion_reliable(tr)
-            if self.fusion == "motion_first" and reliable:
+            if self.fusion == "learned":
+                f = fusion_features(p_img, p_mot, age, float(p.box[3] - p.box[1]))
+                p_fused = self.stacker.proba(f) if f is not None else None
+            elif self.fusion == "motion_first" and reliable:
                 # Walking means moving. Legs apart in one frame can be either class, so once we have
                 # enough clearly visible leg history the motion model decides.
                 p_fused = p_mot
@@ -233,7 +260,7 @@ class VideoAnalyzer:
                 elif tr.state == "unsure":
                     tr.state = "walking" if p_s >= 0.5 else "standing"
 
-            out.append(Detection(p.track_id, p.box, p.kpts, p_img, p_mot, p_fused, p_s, tr.state))
+            out.append(Detection(p.track_id, p.box, p.kpts, p_img, p_mot, p_fused, p_s, tr.state, age))
 
         for tid in [k for k, v in self.tracks.items() if t - v.last_t > FORGET_S]:
             del self.tracks[tid]
