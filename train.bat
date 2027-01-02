@@ -117,6 +117,11 @@ call :header "Choose video settings fairly (out-of-fold, same frames)" "All opti
 "%PY%" scripts\select_oof.py
 goto step_done
 
+:step_test
+call :header "THE ONE-TIME JAAD TEST RUN (pre-registered)" "People are found in the 126 test videos once, then labelled with the locked judges." "This can run only once; see docs/PREREGISTRATION.md."
+"%PY%" scripts\test_once.py
+goto step_done
+
 :step_images
 call :header "Train the image models" "Six models learn Standing vs Walking from single photos. Each is tested on people it never saw" "- 5 rounds, the home test - and then on brand-new footage, the outside test."
 "%PY%" scripts\train_eval.py
