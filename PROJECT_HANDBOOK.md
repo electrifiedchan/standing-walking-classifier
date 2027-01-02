@@ -210,6 +210,23 @@ Out-of-fold plan: 5 folds by JAAD training video; per fold retrain the pose MLP 
 without that fold's videos) and the 2-s motion judge, predict on the held-out fold frames, then fit the
 stacker on those predictions plus reliability signals. Choose on validation, then T4 (test once).
 
+## 9d. FINAL STATUS (2 Jan 2027): the JAAD test has been run. Do not re-run or tune on it.
+
+- Reviewer loop used for every decision (round 1: leak + circular choices; round 2: out-of-fold
+  selection; round 3 pre-flight; round 4 interpretation). Rule: every reviewer claim is re-checked in
+  code/data before acting.
+- Selection: `scripts/select_oof.py`, `reports/selection_oof.md` (164 training videos, 291 people):
+  motion options tied at about 82% frame BA; photo only 75.9%.
+- Locked and pre-registered: `docs/PREREGISTRATION.md`, `models/final/` (+ manifest, leakage check),
+  `models/video_settings.json`. `VideoAnalyzer` and `run_video.py` defaults now use these.
+- **Test** (`scripts/test_once.py`, `reports/test_result.md`): locked system 77.9% (72–83), photo only
+  78.6% (73–84), kth1s 76.3%; paired diff −0.7 (−3.6 to +1.9, post-hoc) = tied. 111/126 videos,
+  254 people, 65 standing. Plain accuracy 83.2% vs always-walking 91.8%.
+- `scripts/test_once.py` refuses to run again (`reports/test_started.json`). Any new idea (prior
+  shift, PIE, new motion judge) must be a new pre-registration on new data, reported separately.
+- Known launcher quirk: long Python steps sometimes finish (results written) without `last_run.txt`
+  getting "DONE". Check the output files, not only the log.
+
 ## 9a. Pending small tasks
 
 - [x] `train.bat`: old "Eyrov" title replaced (never edit a .bat while a run uses it;

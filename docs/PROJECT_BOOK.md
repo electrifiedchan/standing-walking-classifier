@@ -264,6 +264,40 @@ Detections were then cached and 10 fusion rules replayed on exactly the same det
 Conclusion: the motion judge, trained mostly on KTH (side views, still camera), does not understand
 walking toward or away from the camera, or walking filmed from a moving car.
 
+## 15b. The honest ending: leak, fair selection, and one test run
+
+**A reviewer loop.** From here on, every decision was reviewed by a second AI acting as a sceptical
+senior ML engineer. Its claims were re-checked in code and data before acting. Four rounds:
+
+1. **Round 1 found a leak:** the photo judge's JAAD images included 17 from validation videos (11 of
+   them standing). Without them, one-frame validation fell from 80.7% to 67.9%. It also found that the
+   test videos had been used once before (`compare_data.py`, 422 images), that the upper-body rhythm
+   features were picked on the same data that later "confirmed" them, that different answers were
+   scored on different frames, and that learned fusion had learned "short track = standing".
+2. **Round 2, fair selection** (`reports/selection_oof.md`): every option scored on the same 14,784
+   frames of 164 training videos (291 people, 79 standing), with judges that never saw those videos,
+   5 random draws of the photo judge. Motion options tied at about 82%; photo only 75.9%.
+   The reviewer's conclusion: no option is reliably better than another, so pick one **in advance**.
+3. **Pre-registration** (`docs/PREREGISTRATION.md`): locked system = equal vote of photo judge and
+   2-s legs + rhythm judge; secondary = 1-s KTH judge; metrics, subsets and bootstrap written down and
+   committed first. Final judges trained on training-split data only, with an automatic leakage check.
+   The offline replay matched the live system on 441 of 441 person-frames. A pre-flight review
+   hardened the test script (runs once, checks model hashes, refuses uncommitted code).
+4. **The test** (`reports/test_result.md`), 111 of 126 test videos, 254 people (65 standing):
+
+| | Balanced accuracy | Standing | Walking |
+|---|---|---|---|
+| Locked system | 77.9% (72–83) | 71.7% | 84.2% |
+| Photo judge only | 78.6% (73–84) | 75.8% | 81.4% |
+| 1-s KTH judge | 76.3% (70–82) | 67.1% | 85.4% |
+
+The video system **tied** the photo judge (paired difference −0.7, range −3.6 to +1.9, post-hoc).
+Post-hoc reason: on test standing frames the motion judge was right 63% of the time (87% out-of-fold),
+the photo judge 84%. Plain accuracy 83.2% is below the always-walking 91.8%, because both classes were
+weighted equally in training.
+
+The result was reported exactly as it came out. Nothing was tuned afterwards.
+
 ## 16. Where we are now
 
 - Final single-frame model: pose MLP trained on the mix, 78% on the JAAD test.

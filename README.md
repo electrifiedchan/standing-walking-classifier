@@ -1,33 +1,29 @@
 # Standing vs Walking classifier
 
-Labels every person in a video as **Standing** or **Walking**. Trained on 100 images per class.
-Runs on video files, a webcam, or a live street camera.
+Labels every person in a video as **Standing** or **Walking**, in real time, on video files, a webcam
+or a live street camera. Trained on about 100 images per class, and tested once, under a
+pre-registered protocol, on 111 JAAD street videos it never saw.
 
 ![Demo: every person tracked and labelled](samples/demo_preview.gif)
 
-**Full demo video (32 s, MP4):** [watch / download](https://raw.githubusercontent.com/electrifiedchan/standing-walking-classifier/main/samples/demo.mp4).
-GitHub does not play MP4 files on its file pages, so this link opens the video file directly.
+**Demo video (32 s, MP4):** [watch / download](https://raw.githubusercontent.com/electrifiedchan/standing-walking-classifier/main/samples/demo.mp4)
+(GitHub does not play MP4 on file pages; this link opens the file). The demo was rendered with an
+earlier version of the models.
 
 | | |
 |---|---|
-| Demo video | [32 s MP4](https://raw.githubusercontent.com/electrifiedchan/standing-walking-classifier/main/samples/demo.mp4), on clips the model never trained on (preview above) |
-| Validation accuracy | **96.0% ± 2.0**, 5-fold cross-validation, split by person |
+| Final test (pre-registered, run once) | **77.9% balanced accuracy** (95% range 72–83) on 111 JAAD test videos, 254 people, 13,264 frames |
+| Single photo on the same frames | 78.6% (73–84): the video system **ties** the photo judge, it does not beat it |
 | Setup (Windows) | double-click `setup.bat`, then `demo.bat` |
 
 ---
 
 ## Quick start
 
-**Windows:** double-click **`setup.bat`**. It checks Python, creates a virtual environment,
-installs PyTorch (with CUDA if you have an NVIDIA GPU), downloads the YOLO26 models, and runs a
-self-test on `samples/demo_input.mp4`. Then double-click **`demo.bat`**:
-
-```
-1  Live street camera (Abbey Road, London)
-2  Laptop webcam
-3  Render the annotated demo videos
-4  Your own video file
-```
+**Windows:** double-click **`setup.bat`**. It checks Python, creates a virtual environment, installs
+PyTorch (with CUDA if you have an NVIDIA GPU), downloads the YOLO26 models and runs a self-test on
+`samples/demo_input.mp4`. Then double-click **`demo.bat`**: live street camera, webcam, the demo
+videos, or your own file.
 
 **Any OS:**
 
@@ -43,181 +39,134 @@ python scripts/run_video.py --source "https://www.youtube.com/live/zMCea32gpmg" 
        --pose-model yolo26s-pose --imgsz 1280 --conf 0.15 --max-height 1080   # live camera
 ```
 
-Press `q` to close the video window. Python 3.10 or newer.
+Press `q` to close the video window. Python 3.10 or newer. The live camera is EarthCam's public
+stream; it is only analysed live, nothing from it is stored in this repository.
 
 ---
 
 ## How it works
 
-For each video frame:
+For each frame:
 
 1. **Find people.** YOLO26-pose gives a box and 17 body points per person.
-2. **Track them.** ByteTrack keeps the same ID on the same person across frames.
-3. **Guess from one frame.** A small neural network looks at the hip, knee and ankle positions.
-   It never sees the arms or the background.
-4. **Watch the legs for one second.** Walking legs swing open and closed. Standing legs stay still,
-   even when they are apart. Once a person has been visible for half a second, this decides the label.
-5. **Smooth the label** over time, and only switch when the evidence is clear (above 60% to become
-   Walking, below 40% to become Standing). This stops flicker.
+2. **Track them.** ByteTrack keeps the same ID on the same person.
+3. **Photo judge.** A small network on the hip, knee and ankle positions of this frame
+   (centred on the hips, scaled by torso length). It never sees arms, clothes or background.
+4. **Motion judge.** Over the last 2 seconds of that person: how much the legs change, and the
+   **upper-body rhythm**: head, shoulders and hips bob up and down about twice a second when walking,
+   measured against the background and visible even from the front or under a long coat.
+5. **Equal vote** of the two judges, then smoothing over time, and the label only switches when the
+   evidence is clear (above 60% to become Walking, below 40% to become Standing).
 
-Speed on a laptop RTX 3050 (4 GB): 40–50 FPS on video files, 13–15 FPS on the live 1080p stream.
+Speed on a laptop RTX 3050 (4 GB): about 18 FPS on a 4-second file clip with the locked settings (the background-motion estimate used by the rhythm cue costs time; earlier versions without it ran at 40–50 FPS). The live 1080p stream with the larger detector ran at 13–15 FPS before the estimate was added.
 
 ---
 
-## Data
+## The final test
 
-| Set | Standing | Walking | Source | Used for |
+The settings, models, metrics and subsets were written down and committed **before** the test
+videos were scored ([`docs/PREREGISTRATION.md`](docs/PREREGISTRATION.md)); the script refuses to run
+twice and checks model hashes ([`scripts/test_once.py`](scripts/test_once.py)). Full results:
+[`reports/test_result.md`](reports/test_result.md).
+
+| | Balanced accuracy | 95% range | Standing | Walking |
 |---|---|---|---|---|
-| Training / validation | 100 | 100 | [KTH Actions](https://www.csc.kth.se/cvap/actions/), 25 people × 4 scenes | training, 5-fold validation |
-| Outside test | 44 | 46 | 7 Wikimedia Commons clips: colour, new people, new places | testing only |
+| **Locked system** (photo + 2-s motion judge, equal vote) | **77.9%** | 72–83 | 71.7% | 84.2% |
+| Photo judge only (reference) | 78.6% | 73–84 | 75.8% | 81.4% |
+| 1-s leg judge from KTH (pre-registered secondary) | 76.3% | 70–82 | 67.1% | 85.4% |
 
-- **Walking** = KTH "walking". **Standing** = KTH "handwaving" and "handclapping", where the person
-  stands in one place. The models only use the legs and torso, so the arm movement does not matter.
-- A frame is kept only if the pose model finds the whole body with confident leg points.
-  Empty and cut-off frames are dropped.
-- **Validation is split by person:** each fold holds out 5 people (20 + 20 images). Frames of one
-  person never appear in both training and validation, which would inflate the score.
-- The outside test set is never used for training or for choosing settings.
+- **The video system ties a single photo.** Paired over videos, locked minus photo is −0.7 points
+  (−3.6 to +1.9), computed after the run. Adding motion raised walking accuracy and lowered standing
+  accuracy by about the same amount.
+- **Crossing pedestrians (mostly side view):** 82.6%. Toward/away and small people had only 5 and 9
+  standing people, so those numbers carry no weight.
+- **Plain accuracy is 83.2%, below the 91.8% an "always walking" answer would get.** The judges are
+  trained with both classes weighted equally, so they trade some walking accuracy for finding
+  standers. Balanced accuracy is the fair headline.
+- **Disclosure:** an earlier experiment (`scripts/compare_data.py`) scored single images from 106 of
+  the 126 test videos before the protocol existed.
 
-The final models also used 40 images and short clips of my own recordings (front and back views).
-They are not published, so retraining from this repository gives slightly different numbers.
-
----
-
-## Results
-
-### Validation
-
-![Confusion matrices](reports/figures/confusion.png)
-
-Final single-frame model (pose keypoints + MLP), 5-fold cross-validation by person:
-**96.0% ± 2.0**. 93 of 100 standing and 99 of 100 walking images correct.
-
-### Six approaches compared
-
-| Model | Validation (KTH, by person) | Outside test (new clips) |
-|---|---|---|
-| SigLIP 2, zero-shot, no training | 87.5% | 56.7% |
-| MobileNetV3 fine-tuned on the whole frame (the usual approach) | 95.5% | 57.8% |
-| MobileNetV3 fine-tuned on the person crop | 97.5% | 41.1% |
-| DINOv3 ViT-S/16 features + linear classifier | 98.5% | 25.6% |
-| **Pose keypoints, torso and legs + MLP (chosen)** | **96.0%** | **55.6%** |
-| Pose keypoints, whole body + MLP | 97.5% | 46.7% |
-
-All six score 87–99% on validation and 26–58% on the new clips. The next section explains why.
-I chose the pose model because it ignores background and clothing, it is small and fast, and its
-inputs can be explained (knee angles, ankle gap). Full table with AUC and F1:
-[`reports/results.md`](reports/results.md).
+Published JAAD results (Li et al. 2021, 88.7%; Varytimidis et al. 2018, 85%) are plain accuracy
+under different protocols, on test sets where "always walking" already scores in the high 80s.
+They are context, not a comparison.
 
 ---
 
-## What I found
+## What I found on the way
 
-**The training data contains a shortcut.** In KTH, every standing person faces the camera and every
-walker is filmed from the side. So "standing" looks like *wide shoulders on screen* and "walking"
-looks like *narrow shoulders*.
+**1. The classic dataset teaches a shortcut.** In KTH, every standing person faces the camera and
+every walker is filmed side-on. A one-line rule, "shoulders wide on screen = standing", scores **90%**
+on KTH and **43%** on new clips. Six models (fine-tuned CNNs, DINOv3, zero-shot SigLIP 2, pose models)
+all scored 87–99% on KTH and 26–58% on new footage. A random validation split never shows this.
 
-I tested this with a one-line rule that looks only at shoulder width:
+**2. More varied people fixes image models, not pose models.** With about 100 images per class from
+KTH, JAAD or a mix, tested on 422 JAAD images of 255 people: DINOv3 53% → 74%, MobileNet 54% → 66%,
+while the pose model stayed at 78–79% ([`reports/data_comparison.md`](reports/data_comparison.md)).
+It only sees body points, so backgrounds and clothes cannot fool it.
 
-| | KTH validation | New clips |
-|---|---|---|
-| "Shoulders wide on screen = Standing" | **90%** | **43%** |
+**3. A data leak inflated my own validation number.** The photo judge's JAAD images included 17 from
+validation videos; removing them dropped one-frame validation accuracy from 80.7% to 67.9% on 12
+standing people. Every later judge uses training-split data only, with an automated leakage check.
 
-A rule that knows nothing about walking scores 90% on KTH. The models learned the camera angle, and
-it breaks as soon as people walk toward or away from the camera. A random validation split would
-never show this. Only the outside test does.
+**4. Upper-body rhythm helps on two-second clips; on full video it does not beat a photo.**
+On 1,142 two-second clips (181 people, grouped by video), adding the rhythm cue raised balanced accuracy
+from 90.1% to 93.4% and toward/away from 62% to 79% ([`reports/ablation.md`](reports/ablation.md)).
+On out-of-fold full video it led the photo judge by about 6 points ([`reports/selection_oof.md`](reports/selection_oof.md)).
+On the test it tied. After the run, the reason looks like the standers: on test standing frames the
+motion judge was right 63% of the time (87% out-of-fold), the photo judge 84%.
 
-**What helps: walking is movement, and one photo cannot show movement.** A person standing with
-legs apart looks like a walker in a single frame. On one minute of the live Abbey Road camera, I
-found 17 such people (photo says walking, legs not moving):
+**5. Other things that did not work.** Camera-motion compensation with one image transform fails for
+a forward-moving car (parallax) and added nothing. Learned fusion learned "short track = standing", a
+shortcut that would not survive a live stream. "Let motion decide" looked better on a live minute, but
+those people were picked by the motion judge itself; human labels disagreed.
 
-| | Photo and motion vote equally | Leg movement decides |
-|---|---|---|
-| Those 17 people shown as Walking | 86% of the time | **22%** |
-| 26 people whose legs clearly moved, shown as Walking | 86% | 87% |
+**Live camera.** On the far-away Abbey Road camera the default detector found 5.4 people per frame,
+the larger YOLO26s-pose at 1280 px with a 0.15 cut-off 9.2. `demo.bat` uses these for the live option.
 
-So the video pipeline lets leg movement decide.
-
-### Full video pipeline on the outside clips
-
-Share of frames where the label shown is correct ([`reports/video_results.md`](reports/video_results.md)):
-
-| Clip | True label | One frame only | Video pipeline |
-|---|---|---|---|
-| Beach, walking side-on | Walking | 100% | **100%** |
-| Bagrati, standing still | Standing | 99% | **100%** |
-| Street crossing, three people waiting | Standing | 100% | **100%** |
-| Hong Kong, walking away, small in frame | Walking | 29% | 50% |
-| Geghard, standing, moving her arms | Standing | 0% | 22% |
-| Kobuleti, walking straight away | Walking | 41% | 0% |
-| Bagrati, walking toward the camera, tiny | Walking | 0% | 0% |
-
-### Live camera
-
-The Abbey Road camera is high and far away, so people are small. On the same 12 frames, the default
-detector found 5.4 people per frame. The larger YOLO26s-pose at 1280 px with a 0.15 confidence
-cut-off found 9.2. `demo.bat` uses these settings for the live option.
+Development numbers (KTH cross-validation, validation videos, two-second clips, out-of-fold) were all
+used for choices, so they are optimistic. Only the test above is a clean estimate.
 
 ---
 
-## Limitations
+## Limitations and next steps
 
-- **Walking straight toward or away from the camera fails.** From the front, leg swing is hard to
-  see in 2D, and KTH has no such walkers. The last three rows of the clip table show it.
-- **Moving the arms while standing** can look like walking (Geghard clip).
-- **Very small or heavily overlapping people** are missed or get unstable labels.
-- The outside test is 7 clips, so its numbers are rough.
-
-## Next steps
-
-1. **Measure camera movement from the background and subtract it.** Then use how fast a person grows
-   in the frame and moves along the ground. That is the clearest sign of walking toward or away from
-   the camera, and it works for both fixed and handheld cameras.
-2. **Train on more varied people.** The JAAD pedestrian dataset has standing / walking labels for
-   hundreds of people seen from every angle.
-3. **Lift the 2D pose to 3D**, so leg swing can be measured from any viewpoint.
-
----
-
-## Retraining
-
-**`train.bat`** runs each step in a window with progress bars and accuracy:
-
-```
-1  Build the dataset         about 5 min
-2  Train the image models    about 25 min
-3  Train the motion model    about 5 min
-4  Test on video clips       about 3 min
-```
-
-Retraining needs the raw videos first: `python scripts/download_data.py` (about 640 MB).
-The scripts, in order: `build_dataset.py`, `train_eval.py`, `train_motion.py`, `eval_video.py`.
+- Walking straight toward or away from the camera, long coats, and very small people remain hard.
+- Few standing people: 65 in the test, 79 out-of-fold. Standing numbers move a lot with a few people.
+- Next, each as a **new, separately reported** evaluation: a log-odds prior shift for the real
+  class balance; more standing people from the PIE dataset; a motion judge that knows when legs are
+  hidden; 3D pose lifting for front and back views.
 
 ---
 
 ## Repository layout
 
 ```
-setup.bat          one-click install and self-test
-demo.bat           live camera, webcam, video file
-train.bat          retrain everything with progress bars
-standwalk/             pose detection, features, models, motion model, video pipeline
-scripts/           download, dataset build, training, evaluation, demo rendering
-data/processed/    the 200 training images and 90 test images, with metadata
-models/            trained classifier weights (YOLO weights download on first run)
-samples/           demo video, demo input clip, sample test frames
-reports/           results tables, predictions, figures
+setup.bat / demo.bat / train.bat   one-click install, demos, retraining with progress bars
+standwalk/         pose, features, models, motion and rhythm features, camera estimate, video pipeline
+scripts/           data download and build, training, JAAD tracklets, ablation, selection, test
+docs/              PROJECT_BOOK.md (the full story), PREREGISTRATION.md
+models/final/      the locked judges and their manifest (hashes, training IDs, leakage check)
+data/processed/    KTH, JAAD and test images with metadata; JAAD tracklet features
+reports/           every results table, predictions and figures
 ```
+
+Retraining needs the raw videos (`python scripts/download_data.py`, and the JAAD clips, 3 GB).
+The handbook for contributors is [`PROJECT_HANDBOOK.md`](PROJECT_HANDBOOK.md).
 
 ## Credits and licences
 
+Code: AGPL-3.0 (see `LICENSE`), matching the Ultralytics dependency.
+
 | Data | Used for | Licence |
 |---|---|---|
-| [KTH Actions](https://www.csc.kth.se/cvap/actions/), C. Schuldt, I. Laptev, B. Caputo, ICPR 2004 | training, validation | non-commercial use |
-| 7 Wikimedia Commons clips, authors in `data/processed/stock_test/metadata.csv` | outside test, demo | CC BY / CC BY-SA |
-| "People Walking Past the Camera", Brollstock.com | motion training, demo | CC BY |
+| [KTH Actions](https://www.csc.kth.se/cvap/actions/), Schuldt, Laptev, Caputo, ICPR 2004 | training | non-commercial use |
+| [JAAD](https://data.nvision2.eecs.yorku.ca/JAAD_dataset/), Rasouli, Kotseruba, Tsotsos, ICCVW 2017 | training, selection, test | videos CC BY 4.0, annotations MIT |
+| 7 Wikimedia Commons clips, authors in `data/processed/stock_test/metadata.csv` | early outside test, demo | CC BY / CC BY-SA |
+| "People Walking Past the Camera", Brollstock.com | early motion training, demo | CC BY |
 | "Mangalore Airport Railway Station", Jomy Pullokaran's World | demo | CC BY |
 | EarthCam Abbey Road live stream | live demo only, nothing recorded here | no reuse licence |
 
 Models: [YOLO26-pose](https://docs.ultralytics.com/tasks/pose) (Ultralytics),
 [DINOv3](https://github.com/facebookresearch/dinov3) (Meta), SigLIP 2 via OpenCLIP, MobileNetV3 via timm.
+Related work: Li et al., arXiv 2103.00145; Varytimidis et al., arXiv 1810.09805; Sato et al. 2019
+(frontal cadence from 2D pose); Cutler & Davis 2000 (periodic motion).

@@ -1,0 +1,314 @@
+{
+ "git": "5a5bd6e",
+ "started": "2027-01-02 10:02:29",
+ "model_hashes": {
+  "motion_bob2s.json": "6e3c275396e3fdb4",
+  "photo_d0_seed0.pt": "4a849aebccf95b9c",
+  "photo_d0_seed1.pt": "4731a0c88eac6d87",
+  "photo_d0_seed2.pt": "f1270377f3e391a7",
+  "photo_d1_seed0.pt": "01e878d6e9c2c131",
+  "photo_d1_seed1.pt": "2efd2b0eaec3759a",
+  "photo_d1_seed2.pt": "f523ed5e823286a0",
+  "photo_d2_seed0.pt": "a293648d2256a9cf",
+  "photo_d2_seed1.pt": "1477a4ed0182a6f8",
+  "photo_d2_seed2.pt": "aca6d078cbdeaca0",
+  "photo_d3_seed0.pt": "9c185e5e52f28f1f",
+  "photo_d3_seed1.pt": "a32914aa4278acd3",
+  "photo_d3_seed2.pt": "c503a6b821d3b882",
+  "photo_d4_seed0.pt": "83b6cfb9bd7cd184",
+  "photo_d4_seed1.pt": "39bbc63ae30ec5e7",
+  "photo_d4_seed2.pt": "706ca3b604d11d88"
+ },
+ "torch": "2.14.1+cu126",
+ "ultralytics": "8.4.253",
+ "cuda": "NVIDIA GeForce RTX 3050 Laptop GPU",
+ "videos_in_split": 126,
+ "videos_with_labels": 111,
+ "videos_without_matches": 3,
+ "duplicate_matches": 16,
+ "direction_counts": {
+  "LAT": 11042,
+  "LONG": 1829,
+  "n/a": 393
+ },
+ "cache_sha": "bda41ea70a4df9b7",
+ "runtime_s": 599,
+ "results": {
+  "primary: equal vote photo + bob2s": {
+   "all": {
+    "frames": 13264,
+    "people": 254,
+    "standing_people": 65,
+    "videos": 111,
+    "balanced": 0.7794415574566741,
+    "boot_kept": 2000,
+    "ci95": [
+     0.7226509338648253,
+     0.834122028194703
+    ],
+    "standing_acc": 0.717032967032967,
+    "walking_acc": 0.8418501478803811,
+    "person_balanced": 0.7851619582338784,
+    "accuracy": 0.8315741857659831,
+    "majority_baseline": 0.9176718938480096,
+    "macro_f1": 0.6569062042646214
+   },
+   "crossing (LAT)": {
+    "frames": 11042,
+    "people": 192,
+    "standing_people": 33,
+    "videos": 88,
+    "balanced": 0.8255533315491632,
+    "boot_kept": 2000,
+    "ci95": [
+     0.7376310861432581,
+     0.8825646762875258
+    ],
+    "standing_acc": 0.7715736040609137,
+    "walking_acc": 0.8795330590374126,
+    "person_balanced": 0.7971686590337604,
+    "accuracy": 0.8737547545734469,
+    "majority_baseline": 0.9464770874841514,
+    "macro_f1": 0.6625038359441141
+   },
+   "toward / away (LONG)": {
+    "frames": 1829,
+    "people": 35,
+    "standing_people": 5,
+    "videos": 21,
+    "balanced": 0.5360325515192772,
+    "boot_kept": 1968,
+    "ci95": [
+     0.348917013323334,
+     0.7870465234611367
+    ],
+    "standing_acc": 0.46017699115044247,
+    "walking_acc": 0.6118881118881119,
+    "person_balanced": 0.5053686151785151,
+    "accuracy": 0.6025150355385457,
+    "majority_baseline": 0.9382176052487698,
+    "macro_f1": 0.43399367539332984
+   },
+   "small (< 150 px)": {
+    "frames": 476,
+    "people": 81,
+    "standing_people": 9,
+    "videos": 58,
+    "balanced": 0.7043918918918919,
+    "boot_kept": 2000,
+    "ci95": [
+     0.4390856076980479,
+     0.8558476534398739
+    ],
+    "standing_acc": 0.625,
+    "walking_acc": 0.7837837837837838,
+    "person_balanced": 0.5910078091842798,
+    "accuracy": 0.773109243697479,
+    "majority_baseline": 0.9327731092436975,
+    "macro_f1": 0.5679709560306575
+   },
+   "untouched by compare_data (6 labelled of 20 videos)": {
+    "frames": 44,
+    "people": 6,
+    "standing_people": 3,
+    "videos": 6,
+    "balanced": 1.0,
+    "boot_kept": 1948,
+    "ci95": [
+     1.0,
+     1.0
+    ],
+    "standing_acc": 1.0,
+    "walking_acc": 1.0,
+    "person_balanced": 1.0,
+    "accuracy": 1.0,
+    "majority_baseline": 0.6136363636363636,
+    "macro_f1": 1.0
+   }
+  },
+  "secondary: kth1s (photo until motion exists)": {
+   "all": {
+    "frames": 13264,
+    "people": 254,
+    "standing_people": 65,
+    "videos": 111,
+    "balanced": 0.7627505449966836,
+    "boot_kept": 2000,
+    "ci95": [
+     0.6952480793176089,
+     0.8243560560022672
+    ],
+    "standing_acc": 0.6712454212454212,
+    "walking_acc": 0.8542556687479461,
+    "person_balanced": 0.7732115989746063,
+    "accuracy": 0.8391887816646562,
+    "majority_baseline": 0.9176718938480096,
+    "macro_f1": 0.6571545361812564
+   },
+   "crossing (LAT)": {
+    "frames": 11042,
+    "people": 192,
+    "standing_people": 33,
+    "videos": 88,
+    "balanced": 0.8194803531620692,
+    "boot_kept": 2000,
+    "ci95": [
+     0.7175126764478649,
+     0.8862104574564393
+    ],
+    "standing_acc": 0.7445008460236887,
+    "walking_acc": 0.8944598603004498,
+    "person_balanced": 0.7861082970774436,
+    "accuracy": 0.8864336170983518,
+    "majority_baseline": 0.9464770874841514,
+    "macro_f1": 0.6747569955817379
+   },
+   "toward / away (LONG)": {
+    "frames": 1829,
+    "people": 35,
+    "standing_people": 5,
+    "videos": 21,
+    "balanced": 0.4372305423190379,
+    "boot_kept": 1968,
+    "ci95": [
+     0.3370074243289549,
+     0.5365102502570515
+    ],
+    "standing_acc": 0.26548672566371684,
+    "walking_acc": 0.6089743589743589,
+    "person_balanced": 0.4321274813603402,
+    "accuracy": 0.5877528704209951,
+    "majority_baseline": 0.9382176052487698,
+    "macro_f1": 0.4042952618901986
+   },
+   "small (< 150 px)": {
+    "frames": 476,
+    "people": 81,
+    "standing_people": 9,
+    "videos": 58,
+    "balanced": 0.6751126126126126,
+    "boot_kept": 2000,
+    "ci95": [
+     0.4321513819563436,
+     0.8195475001150958
+    ],
+    "standing_acc": 0.625,
+    "walking_acc": 0.7252252252252253,
+    "person_balanced": 0.5835878957643663,
+    "accuracy": 0.7184873949579832,
+    "majority_baseline": 0.9327731092436975,
+    "macro_f1": 0.5288242768076116
+   },
+   "untouched by compare_data (6 labelled of 20 videos)": {
+    "frames": 44,
+    "people": 6,
+    "standing_people": 3,
+    "videos": 6,
+    "balanced": 0.962962962962963,
+    "boot_kept": 1948,
+    "ci95": [
+     0.9230769230769231,
+     1.0
+    ],
+    "standing_acc": 0.9259259259259259,
+    "walking_acc": 1.0,
+    "person_balanced": 0.9743589743589745,
+    "accuracy": 0.9545454545454546,
+    "majority_baseline": 0.6136363636363636,
+    "macro_f1": 0.9529914529914529
+   }
+  },
+  "reference: photo only": {
+   "all": {
+    "frames": 13264,
+    "people": 254,
+    "standing_people": 65,
+    "videos": 111,
+    "balanced": 0.7863259399161469,
+    "boot_kept": 2000,
+    "ci95": [
+     0.7270751484802881,
+     0.837381908604135
+    ],
+    "standing_acc": 0.7582417582417582,
+    "walking_acc": 0.8144101215905356,
+    "person_balanced": 0.7816157048943128,
+    "accuracy": 0.809785886610374,
+    "majority_baseline": 0.9176718938480096,
+    "macro_f1": 0.6416880462217893
+   },
+   "crossing (LAT)": {
+    "frames": 11042,
+    "people": 192,
+    "standing_people": 33,
+    "videos": 88,
+    "balanced": 0.8320544621981786,
+    "boot_kept": 2000,
+    "ci95": [
+     0.7482841885384601,
+     0.8802491838460297
+    ],
+    "standing_acc": 0.7935702199661591,
+    "walking_acc": 0.8705387044301981,
+    "person_balanced": 0.7863037339433729,
+    "accuracy": 0.8664191269697519,
+    "majority_baseline": 0.9464770874841514,
+    "macro_f1": 0.6568721233036032
+   },
+   "toward / away (LONG)": {
+    "frames": 1829,
+    "people": 35,
+    "standing_people": 5,
+    "videos": 21,
+    "balanced": 0.6032706231821277,
+    "boot_kept": 1968,
+    "ci95": [
+     0.2957655971874718,
+     0.731469082015437
+    ],
+    "standing_acc": 0.7345132743362832,
+    "walking_acc": 0.47202797202797203,
+    "person_balanced": 0.5829798431275113,
+    "accuracy": 0.4882449425915801,
+    "majority_baseline": 0.9382176052487698,
+    "macro_f1": 0.39221901280642113
+   },
+   "small (< 150 px)": {
+    "frames": 476,
+    "people": 81,
+    "standing_people": 9,
+    "videos": 58,
+    "balanced": 0.5626407657657657,
+    "boot_kept": 2000,
+    "ci95": [
+     0.4051868802440885,
+     0.769057915998058
+    ],
+    "standing_acc": 0.34375,
+    "walking_acc": 0.7815315315315315,
+    "person_balanced": 0.5406903488668194,
+    "accuracy": 0.7521008403361344,
+    "majority_baseline": 0.9327731092436975,
+    "macro_f1": 0.505911330049261
+   },
+   "untouched by compare_data (6 labelled of 20 videos)": {
+    "frames": 44,
+    "people": 6,
+    "standing_people": 3,
+    "videos": 6,
+    "balanced": 1.0,
+    "boot_kept": 1948,
+    "ci95": [
+     1.0,
+     1.0
+    ],
+    "standing_acc": 1.0,
+    "walking_acc": 1.0,
+    "person_balanced": 1.0,
+    "accuracy": 1.0,
+    "majority_baseline": 0.6136363636363636,
+    "macro_f1": 1.0
+   }
+  }
+ }
+}
