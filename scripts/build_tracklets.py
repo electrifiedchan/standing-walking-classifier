@@ -76,16 +76,25 @@ def tracks_of(video_cache, ann_v: pd.DataFrame) -> dict:
     return tracks
 
 
-def windows(video: str, tracks: dict, direction: dict, clothes: dict) -> list[dict]:
+def windows(video: str, tracks: dict, direction: dict, clothes: dict, min_span: float | None = None) -> list[dict]:
+    """min_span=None: fixed 2-s windows (the original recipe). min_span=1.3: windows end every 0.4 s and
+    cover the last min(2 s, available) seconds, at least min_span long - the same history the live
+    system feeds the motion judge (it answers from 1.2 s on)."""
     rows = []
     for tid, obs in tracks.items():
         t = np.array([o[1] for o in obs])
-        if t[-1] - t[0] < WIN_S * 0.8:
+        if t[-1] - t[0] < (WIN_S * 0.8 if min_span is None else min_span):
             continue
-        start = t[0]
-        while start + WIN_S <= t[-1] + 1e-6:
-            sel = [o for o in obs if start <= o[1] <= start + WIN_S]
-            start += STEP_S
+        if min_span is None:
+            spans, start = [], t[0]
+            while start + WIN_S <= t[-1] + 1e-6:
+                spans.append((start, start + WIN_S))
+                start += STEP_S
+        else:
+            ends = np.arange(t[0] + min_span, t[-1] + 1e-6, STEP_S)
+            spans = [(max(t[0], e - WIN_S), e) for e in ends]
+        for s0, s1 in spans:
+            sel = [o for o in obs if s0 <= o[1] <= s1]
             labs = {o[6] for o in sel if o[6] is not None}
             peds = {o[7] for o in sel if o[7] is not None}
             last = sel[-1]

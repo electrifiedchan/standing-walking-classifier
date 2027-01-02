@@ -37,6 +37,7 @@ PIE = ROOT / "data" / "raw" / "pie"
 PIE_TEST_SETS = {"set03"}
 MIN_H, STABLE, STRIDE = 120, 15, 2
 GAP, LEAD = 60, 30
+MIN_SPAN = 1.3   # PIE standers are labelled for 1.6 s (median); the live system answers from 1.2 s
 
 
 def allowed_sets() -> list[str]:
@@ -122,7 +123,7 @@ def main() -> None:
         cache_file.write_bytes(pickle.dumps(cache))           # save after every video (long run)
     rows = []
     for v in tqdm(sorted(cache), desc="Cutting 2-second windows", unit="video"):
-        rows += windows(v, tracks_of(cache[v], ann[ann.video == v]), {}, {})
+        rows += windows(v, tracks_of(cache[v], ann[ann.video == v]), {}, {}, min_span=MIN_SPAN)
     df = pd.DataFrame(rows)
     df["set"] = df.video.str.split("_").str[1]
     df.to_csv(TRACKS / "pie_windows.csv", index=False)

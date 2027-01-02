@@ -127,6 +127,11 @@ call :header "Build PIE tracklets (training sets only; set03 is refused)" "Peopl
 "%PY%" scripts\pie_tracklets.py
 goto step_done
 
+:step_selectpie
+call :header "Phase 2 selection on JAAD and PIE (out-of-fold)" "Motion judges with and without PIE standers are compared on JAAD training videos and on" "PIE sets 01, 02, 05 (one set held out at a time). PIE set03 stays untouched."
+"%PY%" scripts\select_oof_pie.py
+goto step_done
+
 :step_images
 call :header "Train the image models" "Six models learn Standing vs Walking from single photos. Each is tested on people it never saw" "- 5 rounds, the home test - and then on brand-new footage, the outside test."
 "%PY%" scripts\train_eval.py
