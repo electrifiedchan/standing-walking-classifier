@@ -1,4 +1,5 @@
-# Live status of the PIE download (set01, set02, set05). Updates every 3 seconds; close any time,
+param([string[]]$Sets = @("set01", "set02", "set05"), [string]$Log = "download_log.txt")
+# Live status of a PIE download. Updates every 3 seconds; close any time,
 # the download itself keeps running in the background.
 $ErrorActionPreference = "SilentlyContinue"
 $root = Join-Path $PSScriptRoot "..\data\raw\pie"
@@ -7,7 +8,7 @@ $Host.UI.RawUI.WindowTitle = "PIE download - live status"
 
 Write-Host "Reading file sizes from the server..." -ForegroundColor Cyan
 $files = @()
-foreach ($s in 'set01', 'set02', 'set05') {
+foreach ($s in $Sets) {
     $html = (curl.exe -sL "$base/$s/") -join "`n"
     foreach ($m in [regex]::Matches($html, 'href="(video_\d+\.mp4)"')) {
         $f = $m.Groups[1].Value
@@ -40,14 +41,14 @@ while ($true) {
     $bar = ("#" * [int]($pctAll / 2.5)).PadRight(40, '.')
 
     Clear-Host
-    Write-Host "PIE download (training sets 01, 02, 05)   set03 = held-out test, NOT downloaded" -ForegroundColor Cyan
+    Write-Host ("PIE download: " + ($Sets -join ", ")) -ForegroundColor Cyan
     Write-Host ""
     Write-Host ("[{0}] {1:N1}%" -f $bar, $pctAll) -ForegroundColor Green
     Write-Host ("{0:N2} of {1:N2} GB   speed {2:N2} MB/s   time left {3}" -f ($done / 1GB), ($grand / 1GB), $avg, $eta)
     Write-Host ""
     $lines | ForEach-Object { Write-Host $_ }
     Write-Host ""
-    $log = Join-Path $root "download_log.txt"
+    $log = Join-Path $root $Log
     if (Select-String -Path $log -Pattern '^DONE' -Quiet) {
         Write-Host "All files downloaded. This window closes in 60 seconds." -ForegroundColor Green
         Start-Sleep 60; break
