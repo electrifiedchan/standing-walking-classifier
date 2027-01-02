@@ -15,7 +15,9 @@ Outputs: reports/test_result.md, reports/test_result.json, reports/jaad_video/te
 from __future__ import annotations
 
 import glob
+import hashlib
 import json
+import time
 import pickle
 import subprocess
 import sys
@@ -62,7 +64,7 @@ def metrics(d: pd.DataFrame, pred: np.ndarray, boot_idx) -> dict:
         if (N_ > 0).all():
             bb.append(np.mean(S_ / N_))
     return {"frames": int(len(d)), "people": int(d.ped.nunique()), "standing_people": int(d[y == 0].ped.nunique()),
-            "videos": len(vids), "balanced": float(np.nanmean(per_class)),
+            "videos": len(vids), "balanced": float(np.mean(per_class)), "boot_kept": len(bb),
             "ci95": [float(np.percentile(bb, 2.5)), float(np.percentile(bb, 97.5))] if bb else [np.nan, np.nan],
             "standing_acc": float(per_class[0]), "walking_acc": float(per_class[1]),
             "person_balanced": float(person.mean()) if len(person) == 2 else float("nan"),
@@ -70,10 +72,37 @@ def metrics(d: pd.DataFrame, pred: np.ndarray, boot_idx) -> dict:
             "macro_f1": float(f1_score(y, hard, average="macro"))}
 
 
+STARTED = ROOT / "reports" / "test_started.json"
+
+
+def sha(p: Path) -> str:
+    return hashlib.sha256(p.read_bytes()).hexdigest()[:16]
+
+
+def preflight() -> dict:
+    """Stop unless this is the first start, the code is committed and the models match the manifest."""
+    if RESULT.exists() or STARTED.exists():
+        sys.exit("The pre-registered test has already been started. Report any new run separately.")
+    dirty = subprocess.run(["git", "status", "--porcelain", "-uno"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
+    if dirty:
+        sys.exit(f"Uncommitted changes to tracked files; commit first:\n{dirty}")
+    man = json.loads((ROOT / "models" / "final" / "manifest.json").read_text())
+    now = {p.name: sha(p) for p in sorted((ROOT / "models" / "final").glob("*")) if p.name != "manifest.json"}
+    if now != man["files"] or sha(ROOT / "models" / "motion_body.json") != man["motion_body.json"]:
+        sys.exit("Model files do not match models/final/manifest.json.")
+    import torch
+    import ultralytics
+    info = {"git": subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip(),
+            "started": time.strftime("%Y-%m-%d %H:%M:%S"), "model_hashes": now, "torch": torch.__version__,
+            "ultralytics": ultralytics.__version__, "cuda": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"}
+    STARTED.write_text(json.dumps(info, indent=1), encoding="utf-8")
+    return info
+
+
 def main() -> None:
-    if RESULT.exists():
-        sys.exit(f"{RESULT} already exists: the pre-registered test has been run. Report any new run separately.")
-    git = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
+    info = preflight()
+    t_start = time.time()
+    git = info["git"]
     ann = load_labels()
     vids = [v for v in videos_for("test") if v in set(ann.video)]
 
@@ -110,20 +139,25 @@ def main() -> None:
     lab["ann_h"] = [float(hgt.loc[(p, f), "y2"] - hgt.loc[(p, f), "y1"]) if (p, f) in hgt.index else np.nan
                     for p, f in zip(lab.ped, lab.frame)]
     seen = set(pd.read_csv(ROOT / "data" / "processed" / "jaad_test" / "metadata.csv").video)
-    rng = np.random.default_rng(0)
-    boot = lambda n: rng.multinomial(n, np.ones(n) / n, size=2000).astype(float)
+    # the same resamples for every option within a subset (paired), reproducible
+    boot = lambda n: np.random.default_rng(0).multinomial(n, np.ones(n) / n, size=2000).astype(float)
+    untouched = sorted(set(lab.video) - seen)
     subsets = {"all": np.ones(len(lab), bool), "crossing (LAT)": lab.direction.values == "LAT",
                "toward / away (LONG)": lab.direction.values == "LONG", "small (< 150 px)": lab.ann_h.values < SMALL_PX,
-               "20 videos untouched by compare_data": ~lab.video.isin(seen).values}
-    res = {"git": git, "videos_with_labels": int(lab.video.nunique()), "results": {}}
+               f"untouched by compare_data ({len(untouched)} labelled of 20 videos)": lab.video.isin(untouched).values}
+    dup = int(lab.duplicated(["ped", "frame"]).sum())
+    res = {**info, "videos_in_split": len(videos_for("test")), "videos_with_labels": int(lab.video.nunique()),
+           "videos_without_matches": len(vids) - int(lab.video.nunique()), "duplicate_matches": dup,
+           "direction_counts": lab.direction.value_counts().to_dict(), "cache_sha": sha(cache_file),
+           "runtime_s": round(time.time() - t_start), "results": {}}
     for name in preds:
         res["results"][name] = {s: metrics(lab[m], lab[name].values[m], boot) for s, m in subsets.items() if m.any()}
-    (ROOT / "reports" / "test_result.json").write_text(json.dumps(res, indent=1, default=float))
+    (ROOT / "reports" / "test_result.json").write_text(json.dumps(res, indent=1, default=float), encoding="utf-8")
 
     P = lambda x: "n/a" if x != x else f"{100 * x:.1f}%"
     a = res["results"]
     lines = [f"# JAAD test result (pre-registered, run once)", "",
-             f"Code at git `{git}`. {res['videos_with_labels']} test videos with labelled pedestrians. See docs/PREREGISTRATION.md.", "",
+             f"Code at git `{git}`. {res['videos_with_labels']} of {res['videos_in_split']} test videos have labelled, matched pedestrians. See docs/PREREGISTRATION.md. Model hashes, versions and runtime are in reports/test_result.json.", "",
              "## All test frames", "",
              "| Option | Balanced accuracy | 95% range (videos) | Standing | Walking | Per-person balanced | Accuracy | Always-walking baseline | Macro-F1 |",
              "|---|---|---|---|---|---|---|---|---|"]
@@ -141,7 +175,7 @@ def main() -> None:
         cells = [f"{P(a[n][s]['balanced'])} ({100 * a[n][s]['ci95'][0]:.0f}–{100 * a[n][s]['ci95'][1]:.0f})" for n in a]
         z = a[next(iter(a))][s]
         lines.append(f"| {s} | " + " | ".join(cells) + f" | {z['frames']} / {z['people']} / {z['standing_people']} |")
-    RESULT.write_text("\n".join(lines) + "\n")
+    RESULT.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
 
 
