@@ -64,3 +64,23 @@ Harness changes only; models, options, metrics and subsets are unchanged.
 - Block bootstrap uses each frame's own time stamp (not an assumed 30 FPS); resamples missing a class are
   dropped and counted.
 - The parity run was repeated after these changes.
+
+## Amendment 2 (2 Jan 2027, before any set03 label was extracted): a camera-aware secondary row
+
+Set03 videos were downloading; their labels were still inside the zips. Primary, secondary 1, reference,
+metrics and subsets are unchanged.
+
+- **Secondary 2: camera-aware stacker** (`models/final/fusion_camera.json`). Logistic fusion of four inputs:
+  photo log-odds, motion log-odds (`motion_bob2s`), whether motion exists, and camera movement
+  (`standwalk.camera.camera_speed`: image-centre shift + zoom rate from the camera estimate, frame widths
+  per second, median over 1 s). Fitted once on all labelled out-of-fold rows (JAAD training folds + PIE
+  set01/02/05, photo score = mean of 3 draws), frozen with its missing-camera fill value.
+- Evidence (out-of-fold, `reports/camera_fusion.md`): JAAD +3.0 (+0.2 to +6.0) and PIE +4.0 (+2.4 to +5.8)
+  over equal vote; on PIE parity rows with the final judges, stacker fitted without the scored set, +2.6
+  (+0.8 to +4.6). Caveat: on JAAD/PIE out-of-fold the stacker used the 3-draw mean photo score, while equal
+  vote was scored per draw, which favours the stacker by about a point; the parity comparison is like for like.
+- It stays **secondary** (review round 8): the camera part alone helped on PIE but not clearly on JAAD, and
+  it acts partly as a scene prior (a moving camera lowers the walking odds), which depends on set03's class mix.
+- **Predictions:** stacker minus primary about **+3** overall (+2 car stopped, +1 to +2 car moving; the
+  interval may include 0 on 19 clips); stacker minus photo only about **+9**.
+- Reported paired differences: primary − photo (primary comparison), stacker − primary, stacker − photo.

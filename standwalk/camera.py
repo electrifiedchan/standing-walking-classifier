@@ -16,6 +16,44 @@ import cv2
 import numpy as np
 
 
+def _speed(A_prev: np.ndarray, A: np.ndarray, dt: float, width: int, height: int) -> float:
+    R = np.linalg.inv(A_prev) @ A
+    c = np.array([width / 2, height / 2, 1.0])
+    shift = np.linalg.norm((R @ c)[:2] - c[:2]) / width
+    zoom = abs(np.log(np.sqrt(abs(np.linalg.det(R[:2, :2]))) + 1e-9))
+    return (shift + zoom) / dt
+
+
+def camera_speed(frames, width: int, height: int, reset_gap: int = 30, window_s: float = 1.0) -> dict:
+    """Camera movement per processed frame, median over the last window_s seconds.
+
+    frames: [(frame index, t, [(track id, box, kpts, kref, cam_ok), ...]), ...] as stored in the caches.
+    The camera transform A_t is recovered exactly from any tracked person (kref = A_t applied to kpts).
+    A jump of more than reset_gap frames means the estimator was reset (a new segment): history restarts.
+    Returns {frame index: speed in frame widths per second, or NaN when unknown}.
+    """
+    import cv2
+
+    out, prev_A, prev_t, prev_i, hist = {}, None, None, None, []
+    for i, t, people in frames:
+        if prev_i is not None and i - prev_i > reset_gap:
+            prev_A, prev_t, hist = None, None, []
+        prev_i = i
+        A = None
+        for _tid, _box, k, kr, _ok in people:
+            M, _ = cv2.estimateAffinePartial2D(k[:, :2].astype(np.float32), kr[:, :2].astype(np.float32))
+            if M is not None:
+                A = np.vstack([M, [0, 0, 1]])
+                break
+        if A is not None and prev_A is not None and t > prev_t:
+            hist.append((t, _speed(prev_A, A, t - prev_t, width, height)))
+        if A is not None:
+            prev_A, prev_t = A, t
+        hist = [(tt, x) for tt, x in hist if t - tt <= window_s]
+        out[i] = float(np.median([x for _, x in hist])) if hist else float("nan")
+    return out
+
+
 class CameraMotion:
     def __init__(self, width: int = 480, max_corners: int = 400, min_inliers: int = 12):
         self.width, self.max_corners, self.min_inliers = width, max_corners, min_inliers
@@ -61,6 +99,10 @@ class CameraMotion:
             self.T = self.T @ A
         self.prev, self.prev_mask = gray, mask
         return self.T
+
+    def speed(self, prev_T: np.ndarray, dt: float, width: int, height: int) -> float:
+        """Camera movement between two transforms, in frame widths per second (same as camera_speed)."""
+        return _speed(prev_T, self.T, dt, width, height)
 
     def to_reference(self, kpts: np.ndarray) -> np.ndarray:
         """(17, 3) keypoints in current-frame pixels -> background (reference) coordinates."""

@@ -27,6 +27,7 @@ from tqdm import tqdm
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from standwalk import ROOT  # noqa: E402
+from standwalk.camera import camera_speed  # noqa: E402
 from standwalk.models import Head  # noqa: E402
 from standwalk.motion import MotionModel  # noqa: E402
 from standwalk.video import VideoAnalyzer  # noqa: E402
@@ -39,6 +40,8 @@ FINAL = ROOT / "models" / "final"
 RESULT, STARTED = ROOT / "reports" / "pie_test_result.md", ROOT / "reports" / "pie_test_started.json"
 SMALL_PX, BLOCK_S = 150, 60.0
 PRIMARY, SECONDARY, REF = "primary: equal vote photo + bob2s (JAAD)", "secondary: motion first M1", "reference: photo only"
+STACKER = "secondary 2: camera-aware stacker"
+PAIRS = [(PRIMARY, REF), (STACKER, PRIMARY), (STACKER, REF)]
 
 
 def sha(p: Path) -> str:
@@ -203,7 +206,20 @@ def run(sets, cache_file: Path, tag: str, info: dict) -> None:
     zs = np.stack([S.logit(np.nan_to_num(img, nan=.5)), S.logit(np.nan_to_num(bob, nan=.5))])
     w = np.stack([~np.isnan(img), ~np.isnan(bob)]).astype(float)
     equal = np.where(w.sum(0) > 0, 1 / (1 + np.exp(-(zs * w).sum(0) / np.maximum(w.sum(0), 1))), np.nan)
-    preds = {PRIMARY: S.smooth(df, equal), SECONDARY: S.smooth(df, np.where(np.isnan(mm1), img, mm1)), REF: S.smooth(df, img)}
+    fc = json.loads((FINAL / "fusion_camera.json").read_text(encoding="utf-8"))
+    stk = MotionModel(fc["features"], fc["mean"], fc["std"], fc["coef"], fc["intercept"])
+    cam = {}
+    for v in cache:
+        for i, s in camera_speed(cache[v], 1920, 1080).items():
+            cam[(v, i)] = s
+    df["cam"] = [cam.get((v, int(i)), np.nan) for v, i in zip(df.video, df.frame)]
+    zi = np.clip(S.logit(np.nan_to_num(img, nan=.5)), -6, 6) * ~np.isnan(img)
+    zm = np.clip(S.logit(np.nan_to_num(bob, nan=.5)), -6, 6) * ~np.isnan(bob)
+    Xs = np.stack([zi, zm, (~np.isnan(bob)).astype(float), np.where(np.isnan(df.cam.values), fc["cam_fill"], df.cam.values)], 1)
+    zs_ = ((Xs - stk.mean) / stk.std) @ stk.coef + stk.intercept
+    p_stk = np.where(np.isnan(img) & np.isnan(bob), np.nan, 1 / (1 + np.exp(-zs_)))
+    preds = {PRIMARY: S.smooth(df, equal), SECONDARY: S.smooth(df, np.where(np.isnan(mm1), img, mm1)),
+             STACKER: S.smooth(df, p_stk), REF: S.smooth(df, img)}
     for k, p in preds.items():
         df[k] = p
     df.to_csv(OUT / f"pie_{tag}_rows.csv.gz", index=False)
@@ -230,14 +246,17 @@ def run(sets, cache_file: Path, tag: str, info: dict) -> None:
             continue
         L = lab[m]
         r = {n: metrics(L, L[n].values, L.block.values, L.ped.values) for n in preds}
-        pr, rf = r[PRIMARY], r[REF]
-        db = np.array([ba_w(pr["_y"], pr["_ok"], w) - ba_w(rf["_y"], rf["_ok"], w) for w in pr["_Wb"]])
-        dp = np.array([ba_w(pr["_y"], pr["_ok"], w) - ba_w(rf["_y"], rf["_ok"], w) for w in pr["_Wp"]])
+        diffs = {}
+        for a_, b_ in PAIRS:
+            A_, B_ = r[a_], r[b_]
+            db = np.array([ba_w(A_["_y"], A_["_ok"], w) - ba_w(B_["_y"], B_["_ok"], w) for w in A_["_Wb"]])
+            dp = np.array([ba_w(A_["_y"], A_["_ok"], w) - ba_w(B_["_y"], B_["_ok"], w) for w in A_["_Wp"]])
+            diffs[f"{a_.split(':')[0]} minus {b_.split(':')[0]}"] = {"mean": float(A_["ba"] - B_["ba"]),
+                                                                    "ci_blocks": [pct(db, 2.5), pct(db, 97.5)],
+                                                                    "ci_peds": [pct(dp, 2.5), pct(dp, 97.5)]}
         res["results"][sname] = {"counts": {"frames": int(m.sum()), "people": int(L.ped.nunique()),
                                             "standing_people": int(L[L.label == "standing"].ped.nunique())},
-                                 "primary_minus_photo": {"mean": float(pr["ba"] - rf["ba"]),
-                                                         "ci_blocks": [pct(db, 2.5), pct(db, 97.5)],
-                                                         "ci_peds": [pct(dp, 2.5), pct(dp, 97.5)]},
+                                 "differences": diffs,
                                  **{n: {k: v for k, v in x.items() if not k.startswith("_")} for n, x in r.items()}}
     out = ROOT / "reports" / ("pie_test_result" if tag == "test" else "pie_parity")
     out.with_suffix(".json").write_text(json.dumps(res, indent=1, default=float), encoding="utf-8")
@@ -246,10 +265,11 @@ def run(sets, cache_file: Path, tag: str, info: dict) -> None:
              f"Sets {sets}; {res['videos']} videos, {res['frames']} labelled frames, {res['people']} people ({res['standing_people']} standing); "
              f"motion answer on {100 * res['motion_coverage']:.0f}% of frames; {res['blocks']} bootstrap blocks. Git `{info.get('git', '-')}`.", ""]
     for sname, r in res["results"].items():
-        d = r["primary_minus_photo"]
-        lines += [f"## {sname} ({r['counts']['frames']} frames, {r['counts']['people']} people, {r['counts']['standing_people']} standing)", "",
-                  f"Primary minus photo: **{100 * d['mean']:+.1f}** points (blocks {100 * d['ci_blocks'][0]:+.1f} to {100 * d['ci_blocks'][1]:+.1f}; "
-                  f"pedestrians {100 * d['ci_peds'][0]:+.1f} to {100 * d['ci_peds'][1]:+.1f})", "",
+        lines += [f"## {sname} ({r['counts']['frames']} frames, {r['counts']['people']} people, {r['counts']['standing_people']} standing)", ""]
+        for dn, d in r["differences"].items():
+            lines.append(f"- {dn}: **{100 * d['mean']:+.1f}** points (blocks {100 * d['ci_blocks'][0]:+.1f} to {100 * d['ci_blocks'][1]:+.1f}; "
+                         f"pedestrians {100 * d['ci_peds'][0]:+.1f} to {100 * d['ci_peds'][1]:+.1f})")
+        lines += ["",
                   "| Option | Balanced acc. | 95% blocks | Standing | Walking | Per-person BA | Accuracy | Majority baseline | Macro-F1 |",
                   "|---|---|---|---|---|---|---|---|---|"]
         for n in preds:
