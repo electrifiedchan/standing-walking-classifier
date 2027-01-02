@@ -122,6 +122,11 @@ call :header "THE ONE-TIME JAAD TEST RUN (pre-registered)" "People are found in 
 "%PY%" scripts\test_once.py
 goto step_done
 
+:step_pie
+call :header "Build PIE tracklets (training sets only; set03 is refused)" "People are found and tracked around every labelled PIE pedestrian, then cut into 2-second" "windows with the same features as JAAD. Progress is saved after every video."
+"%PY%" scripts\pie_tracklets.py
+goto step_done
+
 :step_images
 call :header "Train the image models" "Six models learn Standing vs Walking from single photos. Each is tested on people it never saw" "- 5 rounds, the home test - and then on brand-new footage, the outside test."
 "%PY%" scripts\train_eval.py
