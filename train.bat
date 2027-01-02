@@ -132,6 +132,11 @@ call :header "Phase 2 selection on JAAD and PIE (out-of-fold)" "Motion judges wi
 "%PY%" scripts\select_oof_pie.py
 goto step_done
 
+:step_pietest
+call :header "THE ONE-TIME PIE set03 TEST (pre-registered)" "Checks all 19 clips and every model hash, then finds people around labelled frames and scores" "the locked systems once. See docs/PREREGISTRATION_PIE.md."
+"%PY%" scripts\test_pie.py
+goto step_done
+
 :step_images
 call :header "Train the image models" "Six models learn Standing vs Walking from single photos. Each is tested on people it never saw" "- 5 rounds, the home test - and then on brand-new footage, the outside test."
 "%PY%" scripts\train_eval.py
